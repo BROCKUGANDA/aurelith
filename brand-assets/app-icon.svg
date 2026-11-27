@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="aurelithAppIconTitle">
+  <title id="aurelithAppIconTitle">AURELITH app icon</title>
+  <defs>
+    <linearGradient id="aurelithPrimaryGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#55E6E0"/>
+      <stop offset="48%" stop-color="#528CFF"/>
+      <stop offset="100%" stop-color="#A68AFF"/>
+    </linearGradient>
+    <linearGradient id="aurelithCloudGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#528CFF"/>
+      <stop offset="100%" stop-color="#A68AFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tile -->
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="#101827"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#aurelithPrimaryGradient)" opacity="0.06"/>
+  <rect x="6" y="6" width="500" height="500" rx="110" fill="none" stroke="#202D40" stroke-width="2"/>
+
+  <!-- Emblem: 64-unit grid scaled 6.4x, 51.2 inset -->
+  <g transform="translate(51.2 51.2) scale(6.4)">
+    <path d="M 32 11 A 21 21 0 0 0 13.81 42.5" fill="none" stroke="#55E6E0" stroke-width="5" stroke-linecap="butt"/>
+    <path d="M 32 11 A 21 21 0 0 1 50.19 42.5" fill="none" stroke="url(#aurelithCloudGradient)" stroke-width="5" stroke-linecap="butt"/>
+    <path d="M 50.19 42.5 A 21 21 0 0 1 13.81 42.5" fill="none" stroke="#A68AFF" stroke-width="5" stroke-linecap="butt"/>
+    <circle cx="32" cy="32" r="7" fill="#F2F5FA"/>
+  </g>
+</svg>

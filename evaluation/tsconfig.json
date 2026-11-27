@@ -1,0 +1,21 @@
+{
+  "//": "Type-checks the production sources this harness imports, read-only. noEmit on purpose: evaluation never builds functions/.",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2024"],
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "typeRoots": ["../functions/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": [
+    "../functions/src/knowledge/chunk.ts",
+    "../functions/src/knowledge/bm25.ts",
+    "../functions/src/lib/errors.ts"
+  ]
+}

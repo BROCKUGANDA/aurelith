@@ -1,0 +1,8 @@
+lib/
+node_modules/
+coverage/
+*.log
+.firebase/
+.env
+.env.local
+.tools/

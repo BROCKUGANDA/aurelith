@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "aurelith-dev",
+    "staging": "aurelith-staging",
+    "production": "aurelith-prod"
+  }
+}

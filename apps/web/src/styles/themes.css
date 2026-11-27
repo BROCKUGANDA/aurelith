@@ -1,0 +1,756 @@
+/* =============================================================================
+   AURELITH — LAYER 2: semantic themes
+   -----------------------------------------------------------------------------
+   Six themes. Each theme owns surfaces, text, borders, actions, states,
+   intelligence colors, charts, elevation, gradients and motion intensity.
+   Structural tokens (inputs, menus, dialogs, tooltips, skeleton, scrollbar) are
+   derived once from the theme core with color-mix so a theme cannot fall out of
+   sync; themes may override any derived token.
+   ========================================================================== */
+
+/* Brand gradients are identity constants; only themes that need different
+   legibility re-declare them. */
+:root {
+  --gradient-primary: linear-gradient(125deg, #55e6e0 0%, #528cff 48%, #a68aff 100%);
+  --gradient-cloud: linear-gradient(135deg, #528cff, #a68aff);
+  --gradient-local: linear-gradient(135deg, #55e6e0, #46c99a);
+  --gradient-premium: linear-gradient(135deg, #d5b77a, #f0ddaf 45%, #a88b52);
+  --gradient-ambient:
+    radial-gradient(ellipse at 20% 15%, rgba(85, 230, 224, 0.12), transparent 38%),
+    radial-gradient(ellipse at 85% 75%, rgba(166, 138, 255, 0.12), transparent 42%);
+  --motion-intensity: 1;
+}
+
+/* -----------------------------------------------------------------------------
+   1. Obsidian Intelligence — default dark
+   -------------------------------------------------------------------------- */
+html,
+[data-theme="obsidian-intelligence"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #55e6e0;
+  color-scheme: dark;
+
+  --color-background-primary: #090d16;
+  --color-background-secondary: #101827;
+  --color-background-elevated: #172235;
+  --color-background-overlay: #202d40;
+  --color-background-inset: #060911;
+
+  --color-text-primary: #f2f5fa;
+  --color-text-secondary: #b9c7dc;
+  --color-text-muted: #94a3b8;
+  --color-text-inverse: #090d16;
+
+  --color-border-focus: #55e6e0;
+
+  --accent-base: #55e6e0;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #04121a;
+  --accent-hover-mix: #ffffff;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #172235;
+  --color-action-secondary-hover: #202d40;
+  --color-action-secondary-active: #2a3a52;
+  --color-action-secondary-disabled: #131c2b;
+  --color-action-secondary-foreground: #e8eef8;
+
+  --color-action-destructive: #f16d78;
+  --color-action-destructive-hover: #f58c95;
+  --color-action-destructive-active: #d8545f;
+  --color-action-destructive-disabled: #6b3a3f;
+  --color-action-destructive-foreground: #1a0709;
+
+  --color-state-success: #46c99a;
+  --color-state-warning: #f2b95c;
+  --color-state-error: #f47884;
+  --color-state-information: #7aa7ff;
+
+  --color-intelligence-local: #55e6e0;
+  --color-intelligence-cloud: #7aa7ff;
+  --color-intelligence-hybrid: #a68aff;
+  --color-intelligence-unavailable: #7d8ca3;
+
+  --chart-1: #55e6e0;
+  --chart-2: #528cff;
+  --chart-3: #a68aff;
+  --chart-4: #46c99a;
+  --chart-5: #d5b77a;
+  --chart-6: #f2b95c;
+  --chart-grid: color-mix(in oklab, #f2f5fa 10%, transparent);
+  --chart-axis: #94a3b8;
+
+  --elevation-1: 0 1px 2px rgba(2, 6, 14, 0.5);
+  --elevation-2: 0 2px 6px rgba(2, 6, 14, 0.45), 0 1px 2px rgba(2, 6, 14, 0.5);
+  --elevation-3: 0 12px 32px -12px rgba(2, 6, 14, 0.7), 0 2px 8px rgba(2, 6, 14, 0.45);
+  --elevation-4: 0 24px 56px -20px rgba(2, 6, 14, 0.8), 0 4px 14px rgba(2, 6, 14, 0.5);
+  --elevation-5: 0 40px 90px -28px rgba(2, 6, 14, 0.85), 0 8px 24px rgba(2, 6, 14, 0.55);
+}
+
+/* -----------------------------------------------------------------------------
+   2. Arctic Clarity — light
+   -------------------------------------------------------------------------- */
+[data-theme="arctic-clarity"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #006a70;
+  color-scheme: light;
+
+  --color-background-primary: #f4f7fb;
+  --color-background-secondary: #e9eef7;
+  --color-background-elevated: #ffffff;
+  --color-background-overlay: #ffffff;
+  --color-background-inset: #e2e8f2;
+
+  --color-text-primary: #0b1424;
+  --color-text-secondary: #33425c;
+  --color-text-muted: #5a6b85;
+  --color-text-inverse: #f2f5fa;
+
+  --color-border-focus: #0a7a80;
+
+  /* Dark ink on the brand accent: 12.2:1, and the hue stays Aurelith Cyan. */
+  --accent-base: #55e6e0;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #04121a;
+  --accent-hover-mix: #000000;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #ffffff;
+  --color-action-secondary-hover: #eef2f9;
+  --color-action-secondary-active: #e2e8f2;
+  --color-action-secondary-disabled: #f1f4f9;
+  --color-action-secondary-foreground: #0b1424;
+
+  --color-action-destructive: #b3242f;
+  --color-action-destructive-hover: #971a25;
+  --color-action-destructive-active: #7d141e;
+  --color-action-destructive-disabled: #e5b4b8;
+  --color-action-destructive-foreground: #ffffff;
+
+  /* Darkened so the 14% state tint under the label still clears 4.5:1. */
+  --color-state-success: #006d50;
+  --color-state-warning: #8a5a00;
+  --color-state-error: #b3242f;
+  --color-state-information: #1d4ed8;
+
+  --color-intelligence-local: #006a70;
+  --color-intelligence-cloud: #1d4ed8;
+  --color-intelligence-hybrid: #6446cf;
+  --color-intelligence-unavailable: #5a6b85;
+
+  --chart-1: #0a7a80;
+  --chart-2: #1d4ed8;
+  --chart-3: #6b4fd8;
+  --chart-4: #13795b;
+  --chart-5: #8a6a1f;
+  --chart-6: #b45309;
+  --chart-grid: color-mix(in oklab, #0b1424 12%, transparent);
+  --chart-axis: #5a6b85;
+
+  --elevation-1: 0 1px 2px rgba(11, 20, 36, 0.06);
+  --elevation-2: 0 2px 6px rgba(11, 20, 36, 0.08), 0 1px 2px rgba(11, 20, 36, 0.05);
+  --elevation-3: 0 12px 28px -14px rgba(11, 20, 36, 0.22), 0 2px 6px rgba(11, 20, 36, 0.07);
+  --elevation-4: 0 24px 52px -22px rgba(11, 20, 36, 0.26), 0 4px 12px rgba(11, 20, 36, 0.08);
+  --elevation-5: 0 40px 80px -30px rgba(11, 20, 36, 0.3), 0 8px 20px rgba(11, 20, 36, 0.1);
+
+  --gradient-ambient:
+    radial-gradient(ellipse at 15% 10%, rgba(85, 230, 224, 0.22), transparent 42%),
+    radial-gradient(ellipse at 88% 8%, rgba(82, 140, 255, 0.16), transparent 44%);
+
+  --motion-intensity: 0.9;
+}
+
+/* -----------------------------------------------------------------------------
+   3. Midnight Graphite
+   -------------------------------------------------------------------------- */
+[data-theme="midnight-graphite"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #8fb4ff;
+  color-scheme: dark;
+
+  --color-background-primary: #0b111c;
+  --color-background-secondary: #111a28;
+  --color-background-elevated: #16202f;
+  --color-background-overlay: #1c2839;
+  --color-background-inset: #080d16;
+
+  --color-text-primary: #e8eef8;
+  --color-text-secondary: #aebbd0;
+  --color-text-muted: #8494ab;
+  --color-text-inverse: #0b111c;
+
+  --color-border-focus: #8fb4ff;
+
+  --accent-base: #8fb4ff;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #06101f;
+  --accent-hover-mix: #ffffff;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #16202f;
+  --color-action-secondary-hover: #1c2839;
+  --color-action-secondary-active: #26344a;
+  --color-action-secondary-disabled: #121a26;
+  --color-action-secondary-foreground: #e8eef8;
+
+  --color-action-destructive: #f0818b;
+  --color-action-destructive-hover: #f59aa2;
+  --color-action-destructive-active: #d96570;
+  --color-action-destructive-disabled: #6d3d43;
+  --color-action-destructive-foreground: #1c0809;
+
+  --color-state-success: #53cea3;
+  --color-state-warning: #f0bd66;
+  --color-state-error: #f28d96;
+  --color-state-information: #8fb4ff;
+
+  --color-intelligence-local: #6fe3dd;
+  --color-intelligence-cloud: #8fb4ff;
+  --color-intelligence-hybrid: #b6a0ff;
+  --color-intelligence-unavailable: #7c8ba1;
+
+  --chart-1: #6fe3dd;
+  --chart-2: #8fb4ff;
+  --chart-3: #b6a0ff;
+  --chart-4: #53cea3;
+  --chart-5: #d9c08c;
+  --chart-6: #f0bd66;
+  --chart-grid: color-mix(in oklab, #e8eef8 10%, transparent);
+  --chart-axis: #8494ab;
+
+  --elevation-1: 0 1px 2px rgba(3, 7, 13, 0.55);
+  --elevation-2: 0 2px 6px rgba(3, 7, 13, 0.5), 0 1px 2px rgba(3, 7, 13, 0.55);
+  --elevation-3: 0 12px 30px -14px rgba(3, 7, 13, 0.7), 0 2px 8px rgba(3, 7, 13, 0.5);
+  --elevation-4: 0 24px 52px -22px rgba(3, 7, 13, 0.78), 0 4px 14px rgba(3, 7, 13, 0.52);
+  --elevation-5: 0 40px 84px -30px rgba(3, 7, 13, 0.84), 0 8px 22px rgba(3, 7, 13, 0.56);
+
+  --gradient-ambient:
+    radial-gradient(ellipse at 25% 12%, rgba(143, 180, 255, 0.14), transparent 40%),
+    radial-gradient(ellipse at 80% 80%, rgba(111, 227, 221, 0.1), transparent 44%);
+}
+
+/* -----------------------------------------------------------------------------
+   4. Solar Meridian — warm dark
+   -------------------------------------------------------------------------- */
+[data-theme="solar-meridian"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #d5b77a;
+  color-scheme: dark;
+
+  --color-background-primary: #100c07;
+  --color-background-secondary: #17110b;
+  --color-background-elevated: #201810;
+  --color-background-overlay: #2a2015;
+  --color-background-inset: #0a0704;
+
+  --color-text-primary: #f6efe2;
+  --color-text-secondary: #d8c9b2;
+  --color-text-muted: #a89680;
+  --color-text-inverse: #17110b;
+
+  --color-border-focus: #e8cd93;
+
+  --accent-base: #d5b77a;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #1a1206;
+  --accent-hover-mix: #ffffff;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #201810;
+  --color-action-secondary-hover: #2a2015;
+  --color-action-secondary-active: #372a1b;
+  --color-action-secondary-disabled: #1a140d;
+  --color-action-secondary-foreground: #f6efe2;
+
+  --color-action-destructive: #e9776f;
+  --color-action-destructive-hover: #f08f88;
+  --color-action-destructive-active: #cc5f58;
+  --color-action-destructive-disabled: #6b3a35;
+  --color-action-destructive-foreground: #1c0705;
+
+  --color-state-success: #7fbf8a;
+  --color-state-warning: #e8c06a;
+  --color-state-error: #ec8078;
+  --color-state-information: #9db8e0;
+
+  --color-intelligence-local: #7fbf8a;
+  --color-intelligence-cloud: #9db8e0;
+  --color-intelligence-hybrid: #c3a6d8;
+  --color-intelligence-unavailable: #8b7d6b;
+
+  --chart-1: #d5b77a;
+  --chart-2: #9db8e0;
+  --chart-3: #c3a6d8;
+  --chart-4: #7fbf8a;
+  --chart-5: #e8c06a;
+  --chart-6: #e9776f;
+  --chart-grid: color-mix(in oklab, #f6efe2 11%, transparent);
+  --chart-axis: #a89680;
+
+  --elevation-1: 0 1px 2px rgba(8, 5, 2, 0.6);
+  --elevation-2: 0 2px 6px rgba(8, 5, 2, 0.5), 0 1px 2px rgba(8, 5, 2, 0.6);
+  --elevation-3: 0 12px 30px -14px rgba(8, 5, 2, 0.72), 0 2px 8px rgba(8, 5, 2, 0.5);
+  --elevation-4: 0 24px 52px -22px rgba(8, 5, 2, 0.8), 0 4px 14px rgba(8, 5, 2, 0.55);
+  --elevation-5: 0 40px 84px -30px rgba(8, 5, 2, 0.86), 0 8px 22px rgba(8, 5, 2, 0.6);
+
+  --gradient-premium: linear-gradient(135deg, #d5b77a, #f0ddaf 45%, #a88b52);
+  --gradient-ambient:
+    radial-gradient(ellipse at 18% 12%, rgba(213, 183, 122, 0.16), transparent 42%),
+    radial-gradient(ellipse at 82% 78%, rgba(233, 119, 111, 0.08), transparent 44%);
+
+  --motion-intensity: 0.85;
+}
+
+/* -----------------------------------------------------------------------------
+   5. Deep Aurora
+   -------------------------------------------------------------------------- */
+[data-theme="deep-aurora"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #b6a0ff;
+  color-scheme: dark;
+
+  --color-background-primary: #07060f;
+  --color-background-secondary: #0c0a19;
+  --color-background-elevated: #121026;
+  --color-background-overlay: #191639;
+  --color-background-inset: #05040b;
+
+  --color-text-primary: #edebff;
+  --color-text-secondary: #bdb7e8;
+  --color-text-muted: #9c97c4;
+  --color-text-inverse: #0c0a19;
+
+  --color-border-focus: #c3b2ff;
+
+  --accent-base: #a68aff;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #100a26;
+  --accent-hover-mix: #ffffff;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #121026;
+  --color-action-secondary-hover: #191639;
+  --color-action-secondary-active: #23204a;
+  --color-action-secondary-disabled: #100e20;
+  --color-action-secondary-foreground: #edebff;
+
+  --color-action-destructive: #f5828f;
+  --color-action-destructive-hover: #f89ba6;
+  --color-action-destructive-active: #d96a77;
+  --color-action-destructive-disabled: #6d3a45;
+  --color-action-destructive-foreground: #1a070c;
+
+  --color-state-success: #5fd6ab;
+  --color-state-warning: #f3c169;
+  --color-state-error: #f78f9c;
+  --color-state-information: #8fa8ff;
+
+  --color-intelligence-local: #5fd6ab;
+  --color-intelligence-cloud: #8fa8ff;
+  --color-intelligence-hybrid: #c3b2ff;
+  --color-intelligence-unavailable: #8b86ae;
+
+  --chart-1: #c3b2ff;
+  --chart-2: #8fa8ff;
+  --chart-3: #6fe3dd;
+  --chart-4: #5fd6ab;
+  --chart-5: #d9c08c;
+  --chart-6: #f3c169;
+  --chart-grid: color-mix(in oklab, #edebff 10%, transparent);
+  --chart-axis: #9c97c4;
+
+  --elevation-1: 0 1px 2px rgba(3, 2, 10, 0.6);
+  --elevation-2: 0 2px 6px rgba(3, 2, 10, 0.52), 0 1px 2px rgba(3, 2, 10, 0.6);
+  --elevation-3: 0 12px 30px -14px rgba(3, 2, 10, 0.74), 0 2px 8px rgba(3, 2, 10, 0.5);
+  --elevation-4: 0 24px 54px -22px rgba(3, 2, 10, 0.82), 0 4px 14px rgba(3, 2, 10, 0.55);
+  --elevation-5: 0 40px 88px -30px rgba(3, 2, 10, 0.88), 0 8px 22px rgba(3, 2, 10, 0.6);
+
+  --gradient-ambient:
+    radial-gradient(ellipse at 22% 14%, rgba(166, 138, 255, 0.16), transparent 40%),
+    radial-gradient(ellipse at 84% 72%, rgba(82, 140, 255, 0.12), transparent 46%);
+
+  --motion-intensity: 1;
+}
+
+/* -----------------------------------------------------------------------------
+   6. High Contrast — accessibility first
+   -------------------------------------------------------------------------- */
+[data-theme="high-contrast"] {
+  /* Accent as ink (links, badges): readable on this theme's surfaces. */
+  --color-text-accent: #00e5ff;
+  color-scheme: dark;
+
+  --color-background-primary: #000000;
+  --color-background-secondary: #0a0a0a;
+  --color-background-elevated: #121212;
+  --color-background-overlay: #1a1a1a;
+  --color-background-inset: #000000;
+
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #f0f0f0;
+  --color-text-muted: #d4d4d4;
+  --color-text-inverse: #000000;
+
+  --color-border-focus: #ffd400;
+
+  --accent-base: #00e5ff;
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #000000;
+  --accent-hover-mix: #ffffff;
+  --accent-active-mix: #000000;
+
+  --color-action-secondary: #000000;
+  --color-action-secondary-hover: #1a1a1a;
+  --color-action-secondary-active: #262626;
+  --color-action-secondary-disabled: #0a0a0a;
+  --color-action-secondary-foreground: #ffffff;
+
+  --color-action-destructive: #ff7a85;
+  --color-action-destructive-hover: #ff9aa3;
+  --color-action-destructive-active: #e35d68;
+  --color-action-destructive-disabled: #7a3a40;
+  --color-action-destructive-foreground: #000000;
+
+  --color-state-success: #4dffb0;
+  --color-state-warning: #ffd400;
+  --color-state-error: #ff8a95;
+  --color-state-information: #7ab8ff;
+
+  --color-intelligence-local: #4dffb0;
+  --color-intelligence-cloud: #7ab8ff;
+  --color-intelligence-hybrid: #d6baff;
+  --color-intelligence-unavailable: #d4d4d4;
+
+  --chart-1: #00e5ff;
+  --chart-2: #7ab8ff;
+  --chart-3: #d6baff;
+  --chart-4: #4dffb0;
+  --chart-5: #ffd400;
+  --chart-6: #ff7a85;
+  --chart-grid: rgba(255, 255, 255, 0.4);
+  --chart-axis: #ffffff;
+
+  --elevation-1: 0 0 0 1px #ffffff;
+  --elevation-2: 0 0 0 1px #ffffff;
+  --elevation-3: 0 0 0 2px #ffffff;
+  --elevation-4: 0 0 0 2px #ffffff;
+  --elevation-5: 0 0 0 3px #ffffff;
+
+  --gradient-primary: linear-gradient(125deg, #00e5ff, #7ab8ff);
+  --gradient-cloud: linear-gradient(135deg, #7ab8ff, #d6baff);
+  --gradient-local: linear-gradient(135deg, #4dffb0, #00e5ff);
+  --gradient-premium: linear-gradient(135deg, #ffd400, #ffffff);
+  --gradient-ambient: none;
+
+  --motion-intensity: 0.4;
+}
+
+/* -----------------------------------------------------------------------------
+   Derived structural tokens (single source; themes may override below)
+   -------------------------------------------------------------------------- */
+html {
+  --color-border-subtle: color-mix(in oklab, var(--color-text-primary) 8%, transparent);
+  --color-border-default: color-mix(in oklab, var(--color-text-primary) 16%, transparent);
+  /* --color-border-subtle is decorative (dividers, hairline rules). WCAG 1.4.11
+     exempts purely decorative boundaries, and these never carry meaning alone —
+     do not move information onto them. */
+  --color-border-strong: color-mix(in oklab, var(--color-text-primary) 32%, transparent);
+
+  --color-action-primary: color-mix(
+    in oklab,
+    var(--accent-base) var(--accent-mix),
+    var(--accent-mix-base)
+  );
+  --color-action-primary-hover: color-mix(
+    in oklab,
+    var(--color-action-primary) 86%,
+    var(--accent-hover-mix)
+  );
+  --color-action-primary-active: color-mix(
+    in oklab,
+    var(--color-action-primary) 84%,
+    var(--accent-active-mix)
+  );
+  --color-action-primary-disabled: color-mix(
+    in oklab,
+    var(--accent-base) 26%,
+    var(--color-background-secondary)
+  );
+  --color-action-primary-focus: var(--color-action-primary);
+  --color-action-primary-selected: color-mix(in oklab, var(--accent-base) 18%, transparent);
+  --color-action-primary-foreground: var(--accent-foreground);
+
+  --color-action-secondary-focus: var(--color-border-focus);
+  --color-action-secondary-selected: color-mix(
+    in oklab,
+    var(--color-action-secondary) 70%,
+    var(--accent-base)
+  );
+  --color-action-destructive-focus: var(--color-action-destructive);
+  --color-action-destructive-selected: color-mix(
+    in oklab,
+    var(--color-action-destructive) 20%,
+    transparent
+  );
+
+  --color-state-success-surface: color-mix(in oklab, var(--color-state-success) 14%, transparent);
+  --color-state-success-border: color-mix(in oklab, var(--color-state-success) 40%, transparent);
+  --color-state-success-foreground: var(--color-state-success);
+  --color-state-warning-surface: color-mix(in oklab, var(--color-state-warning) 14%, transparent);
+  --color-state-warning-border: color-mix(in oklab, var(--color-state-warning) 40%, transparent);
+  --color-state-warning-foreground: var(--color-state-warning);
+  --color-state-error-surface: color-mix(in oklab, var(--color-state-error) 14%, transparent);
+  --color-state-error-border: color-mix(in oklab, var(--color-state-error) 40%, transparent);
+  --color-state-error-foreground: var(--color-state-error);
+  --color-state-information-surface: color-mix(
+    in oklab,
+    var(--color-state-information) 14%,
+    transparent
+  );
+  --color-state-information-border: color-mix(
+    in oklab,
+    var(--color-state-information) 40%,
+    transparent
+  );
+  --color-state-information-foreground: var(--color-state-information);
+
+  --color-intelligence-local-surface: color-mix(
+    in oklab,
+    var(--color-intelligence-local) 14%,
+    transparent
+  );
+  --color-intelligence-local-border: color-mix(
+    in oklab,
+    var(--color-intelligence-local) 40%,
+    transparent
+  );
+  --color-intelligence-cloud-surface: color-mix(
+    in oklab,
+    var(--color-intelligence-cloud) 14%,
+    transparent
+  );
+  --color-intelligence-cloud-border: color-mix(
+    in oklab,
+    var(--color-intelligence-cloud) 40%,
+    transparent
+  );
+  --color-intelligence-hybrid-surface: color-mix(
+    in oklab,
+    var(--color-intelligence-hybrid) 14%,
+    transparent
+  );
+  --color-intelligence-hybrid-border: color-mix(
+    in oklab,
+    var(--color-intelligence-hybrid) 40%,
+    transparent
+  );
+  --color-intelligence-unavailable-surface: color-mix(
+    in oklab,
+    var(--color-intelligence-unavailable) 12%,
+    transparent
+  );
+  --color-intelligence-unavailable-border: color-mix(
+    in oklab,
+    var(--color-intelligence-unavailable) 34%,
+    transparent
+  );
+
+  --color-input-background: color-mix(
+    in oklab,
+    var(--color-background-primary) 62%,
+    var(--color-background-elevated)
+  );
+  --color-input-border: var(--color-border-default);
+  --color-input-border-hover: var(--color-border-strong);
+  --color-input-border-focus: var(--color-border-focus);
+  --color-input-placeholder: var(--color-text-muted);
+  --color-input-disabled-background: color-mix(
+    in oklab,
+    var(--color-background-secondary) 82%,
+    var(--color-background-primary)
+  );
+
+  --color-menu-background: var(--color-background-elevated);
+  --color-menu-border: var(--color-border-default);
+  --color-menu-item-hover: color-mix(in oklab, var(--color-text-primary) 7%, transparent);
+  --color-menu-item-selected: var(--color-action-primary-selected);
+  --color-menu-item-foreground: var(--color-text-primary);
+
+  --color-dialog-background: var(--color-background-elevated);
+  --color-dialog-border: var(--color-border-default);
+  --color-dialog-backdrop: color-mix(in srgb, #03060d 74%, transparent);
+
+  --color-tooltip-background: color-mix(
+    in oklab,
+    var(--color-background-overlay) 92%,
+    var(--color-text-primary) 8%
+  );
+  --color-tooltip-foreground: var(--color-text-primary);
+  --color-tooltip-border: var(--color-border-strong);
+
+  --color-code-background: color-mix(in oklab, var(--color-background-primary) 55%, #000000);
+  --color-code-foreground: var(--color-text-primary);
+
+  --focus-ring-color: var(--color-border-focus);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  --color-skeleton-base: color-mix(in oklab, var(--color-text-primary) 7%, transparent);
+  --color-skeleton-highlight: color-mix(in oklab, var(--color-text-primary) 14%, transparent);
+  --color-scrollbar-thumb: color-mix(in oklab, var(--color-text-primary) 22%, transparent);
+  --color-scrollbar-track: transparent;
+  --color-selection-background: color-mix(in oklab, var(--accent-base) 34%, transparent);
+  --color-selection-foreground: var(--color-text-primary);
+}
+
+/* -----------------------------------------------------------------------------
+   Input boundary — WCAG 1.4.11 (non-text contrast, 3:1 minimum)
+   The input fill cannot reach 3:1 against the canvas without destroying the
+   surface hierarchy, so the boundary carries the requirement: a solid border
+   ≥3.5:1 against the input's own background (and the canvas). High Contrast
+   exceeds the others (20.86:1) rather than sitting at the same value.
+   Ratios are asserted by lib/design/__tests__/contrast.test.ts.
+   -------------------------------------------------------------------------- */
+html,
+[data-theme="obsidian-intelligence"] {
+  --color-input-border: #6b7180;
+  --color-border-strong: #7c8497;
+}
+
+[data-theme="arctic-clarity"] {
+  --color-input-border: #7c8494;
+  --color-border-strong: #6e7787;
+}
+
+[data-theme="midnight-graphite"] {
+  --color-input-border: #6e7686;
+  --color-border-strong: #7e8798;
+}
+
+[data-theme="solar-meridian"] {
+  --color-input-border: #7c6e5c;
+  --color-border-strong: #8a7b66;
+}
+
+[data-theme="deep-aurora"] {
+  --color-input-border: #6e6880;
+  --color-border-strong: #7d7791;
+}
+
+[data-theme="high-contrast"] {
+  --color-input-border: #ffffff;
+  --color-border-strong: #ffffff;
+}
+
+/* Theme-specific structural overrides */
+[data-theme="arctic-clarity"] {
+  --color-input-background: #ffffff;
+  --color-dialog-backdrop: color-mix(in srgb, #0b1424 42%, transparent);
+  --color-code-background: #0b1424;
+  --color-code-foreground: #e8eef8;
+  --color-tooltip-background: #0b1424;
+  --color-tooltip-foreground: #f2f5fa;
+  --color-menu-background: #ffffff;
+}
+
+[data-theme="high-contrast"] {
+  --color-border-subtle: #6b6b6b;
+  --color-border-default: #a6a6a6;
+  --color-border-strong: #ffffff;
+  --color-input-background: #000000;
+  --color-input-border: #ffffff;
+  --color-menu-background: #000000;
+  --color-menu-border: #ffffff;
+  --color-dialog-background: #000000;
+  --color-dialog-border: #ffffff;
+  --color-dialog-backdrop: rgba(0, 0, 0, 0.92);
+  --color-tooltip-background: #000000;
+  --color-tooltip-foreground: #ffffff;
+  --color-tooltip-border: #ffffff;
+  --color-code-background: #000000;
+  --color-code-foreground: #ffffff;
+  --color-skeleton-base: rgba(255, 255, 255, 0.18);
+  --color-skeleton-highlight: rgba(255, 255, 255, 0.32);
+  --color-scrollbar-thumb: #ffffff;
+  --color-selection-background: #ffd400;
+  --color-selection-foreground: #000000;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+}
+
+/* -----------------------------------------------------------------------------
+   Accent preference — swaps the action family without touching the theme.
+   `data-accent-choice` is present ONLY when the user picked an accent; the
+   default preference is "theme", which leaves the attribute off so each theme
+   keeps its own designed accent (see lib/design/themes.ts ACCENT_PREFERENCES).
+   -------------------------------------------------------------------------- */
+[data-accent-choice="cyan"] {
+  --accent-base: #55e6e0;
+}
+
+[data-accent-choice="ion"] {
+  --accent-base: #528cff;
+}
+
+[data-accent-choice="amethyst"] {
+  --accent-base: #a68aff;
+}
+
+[data-accent-choice="champagne"] {
+  --accent-base: #d5b77a;
+}
+
+/* Keep foregrounds legible when the accent is light on a light scheme. */
+/* Every approved accent is light, so Arctic keeps dark ink and full saturation;
+   that measures ≥7:1 for cyan, ion, amethyst and champagne alike. */
+[data-theme="arctic-clarity"][data-accent-choice="cyan"],
+[data-theme="arctic-clarity"][data-accent-choice="ion"],
+[data-theme="arctic-clarity"][data-accent-choice="amethyst"],
+[data-theme="arctic-clarity"][data-accent-choice="champagne"] {
+  --accent-mix: 100%;
+  --accent-mix-base: transparent;
+  --accent-foreground: #04121a;
+}
+
+/* -----------------------------------------------------------------------------
+   Motion preference
+   -------------------------------------------------------------------------- */
+html[data-motion="reduced"] {
+  --motion-instant: 1ms;
+  --motion-fast: 1ms;
+  --motion-standard: 1ms;
+  --motion-deliberate: 1ms;
+  --motion-expressive: 1ms;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) {
+    --motion-instant: 1ms;
+    --motion-fast: 1ms;
+    --motion-standard: 1ms;
+    --motion-deliberate: 1ms;
+    --motion-expressive: 1ms;
+  }
+
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

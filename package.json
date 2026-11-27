@@ -1,0 +1,36 @@
+{
+  "name": "aurelith",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AURELITH — hybrid intelligence operating environment (local AI + cloud AI + agentic workflows).",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.15.0",
+  "engines": {
+    "node": ">=22.11.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "pnpm --filter @aurelith/web dev",
+    "build": "pnpm --filter @aurelith/web build",
+    "start": "pnpm --filter @aurelith/web start",
+    "lint": "pnpm --filter @aurelith/web lint",
+    "typecheck": "pnpm --filter @aurelith/web typecheck",
+    "test": "pnpm --filter @aurelith/web test",
+    "test:coverage": "pnpm --filter @aurelith/web test:coverage",
+    "test:e2e": "pnpm --filter @aurelith/web build && pnpm --filter @aurelith/web test:e2e",
+    "format": "pnpm --filter @aurelith/web format",
+    "format:check": "pnpm --filter @aurelith/web format:check"
+  },
+  "devDependencies": {
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "0.8.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "@grpc/grpc-js": "1.14.7",
+      "@solana/web3.js": "1.99.0"
+    }
+  }
+}

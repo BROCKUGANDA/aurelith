@@ -1,0 +1,571 @@
+rules_version = '2';
+
+// AURELITH Firestore security rules — contract v1 (docs/DATABASE.md §2, §6, §6.1).
+//
+// Posture: deny by default. Top-level collections are flat and tenant-scoped by
+// the `orgId` FIELD (never by path), so every predicate reads
+// `resource.data.orgId` (reads) or `request.resource.data.orgId` (writes), and
+// every update asserts `orgId` immutability.
+//
+// Roles: memberships carry `roleIds: string[]` (system keys `org.*`/`project.*`
+// plus `custom.<slug>`). Role gates are set intersections, never scalar
+// equality: `hasAnyRole(orgId, keys)`.
+//
+// `platformAdmin` is a custom claim checked with `token.get(..., false)` so a
+// missing claim evaluates false instead of erroring.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function isPlatformAdmin() {
+      return signedIn() && request.auth.token.get('platformAdmin', false) == true;
+    }
+    function isSelf(userId) {
+      return signedIn() && uid() == userId;
+    }
+    function membershipPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/memberships/$(uid());
+    }
+    function membership(orgId) {
+      return get(membershipPath(orgId)).data;
+    }
+    function isMember(orgId) {
+      return signedIn()
+        && exists(membershipPath(orgId))
+        && membership(orgId).status == 'active'
+        // An active membership with an empty/invalid role set authorizes nothing.
+        && validRoleIds(membership(orgId).roleIds);
+    }
+    function mfaSatisfied(orgId) {
+      return !exists(/databases/$(database)/documents/organizations/$(orgId)/policy/current)
+        || get(/databases/$(database)/documents/organizations/$(orgId)/policy/current).data.get('publishedPolicy', null) == null
+        || get(/databases/$(database)/documents/organizations/$(orgId)/policy/current).data.get('publishedPolicy', {}).get('enabled', false) != true
+        || get(/databases/$(database)/documents/organizations/$(orgId)/policy/current).data.get('publishedPolicy', {}).get('requireMfa', false) != true
+        || request.auth.token.get('firebase', {}).get('sign_in_second_factor', null) != null;
+    }
+    // Set semantics: any one of the keys is sufficient.
+    function hasAnyRole(orgId, keys) {
+      return isMember(orgId) && membership(orgId).roleIds.hasAny(keys);
+    }
+     function isOrgAdmin(orgId) {
+      return hasAnyRole(orgId, ['org.owner', 'org.admin']) && mfaSatisfied(orgId);
+     }
+     // Contributors may create content; billing-only and viewer roles may not.
+     function isContributor(orgId) {
+      return hasAnyRole(orgId, ['org.owner', 'org.admin', 'org.member', 'project.editor'])
+        && mfaSatisfied(orgId);
+     }
+     function canReadOrgDoc(orgId) {
+      return isPlatformAdmin() || (orgId is string && isMember(orgId) && mfaSatisfied(orgId));
+     }
+    function orgIdUnchanged() {
+      return request.resource.data.orgId == resource.data.orgId;
+    }
+    function validId(value) {
+      return value is string && value.size() > 0 && value.size() <= 128;
+    }
+    // Role-set shape. Firestore rules have no higher-order functions, so
+    // per-element validation of `custom.*` keys cannot be expressed here; the
+    // set-level invariants are (non-empty, bounded, unique). Element validity is
+    // enforced authoritatively by validateRoleIds() in the callables.
+    function validRoleIds(roleIds) {
+      return roleIds is list
+        && roleIds.size() > 0
+        && roleIds.size() <= 10
+        && roleIds.toSet().size() == roleIds.size();
+    }
+    // Notification preferences: shape-only validation. Security in-app alerts
+    // are forced on by the server (setUserPreferences), so rules stay permissive
+    // here and only reject malformed/unknown keys.
+    function validPrefEntry(entry) {
+      return entry is map
+        && entry.keys().hasOnly(['inApp', 'email', 'push', 'digest', 'quietHours'])
+        && (!('inApp' in entry) || entry.inApp is bool)
+        && (!('email' in entry) || entry.email is bool)
+        && (!('push' in entry) || entry.push is bool)
+        && (!('digest' in entry) || entry.digest is bool)
+        && (!('quietHours' in entry) || (
+             entry.quietHours is map
+             && entry.quietHours.keys().hasOnly(['start', 'end'])
+             && entry.quietHours.start is string
+             && entry.quietHours.start.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+             && entry.quietHours.end is string
+             && entry.quietHours.end.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+           ));
+    }
+    function validNotificationPrefs(prefs) {
+      return prefs is map
+        && prefs.size() <= 5
+        && prefs.keys().hasOnly(['billing', 'agents', 'security', 'product', 'default'])
+        && (!('billing' in prefs) || validPrefEntry(prefs.billing))
+        && (!('agents' in prefs) || validPrefEntry(prefs.agents))
+        && (!('security' in prefs) || validPrefEntry(prefs.security))
+        && (!('product' in prefs) || validPrefEntry(prefs.product))
+        && (!('default' in prefs) || validPrefEntry(prefs.default));
+    }
+    // Collection shares are a MAP keyed `user_<uid>` so rules can answer with a
+    // key lookup (arrays of maps are not iterable in rules).
+    function shareAccess(doc, viewerUid) {
+      return doc.shares is map && doc.shares.keys().hasAny(['user_' + viewerUid])
+        ? doc.shares.get('user_' + viewerUid, {}).get('access', null)
+        : null;
+    }
+    function collectionPath(orgId, collectionId) {
+      return /databases/$(database)/documents/collections/$(collectionId);
+    }
+    function documentPath(orgId, documentId) {
+      return /databases/$(database)/documents/documents/$(documentId);
+    }
+    function canReadKnowledgeCollection(collection) {
+      return isPlatformAdmin()
+        || (collection.orgId is string && isOrgAdmin(collection.orgId))
+        || collection.createdBy == uid()
+        || shareAccess(collection, uid()) != null;
+    }
+    function canEditKnowledgeCollection(collection) {
+      return isPlatformAdmin()
+        || (collection.orgId is string && isOrgAdmin(collection.orgId))
+        || collection.createdBy == uid()
+        || shareAccess(collection, uid()) == 'edit';
+    }
+    function canReadKnowledgeDocument(document) {
+      return document.orgId is string && (
+        isPlatformAdmin()
+        || isOrgAdmin(document.orgId)
+        || document.uploadedBy == uid()
+        || shareAccess(document, uid()) != null
+        || (document.collectionId is string
+            && exists(collectionPath(document.orgId, document.collectionId))
+            && get(collectionPath(document.orgId, document.collectionId)).data.orgId == document.orgId
+            && canReadKnowledgeCollection(get(collectionPath(document.orgId, document.collectionId)).data))
+      );
+    }
+    function canEditKnowledgeDocument(document) {
+      return document.orgId is string && (
+        isPlatformAdmin()
+        || isOrgAdmin(document.orgId)
+        || document.uploadedBy == uid()
+        || shareAccess(document, uid()) == 'edit'
+        || (document.collectionId is string
+            && exists(collectionPath(document.orgId, document.collectionId))
+            && get(collectionPath(document.orgId, document.collectionId)).data.orgId == document.orgId
+            && canEditKnowledgeCollection(get(collectionPath(document.orgId, document.collectionId)).data))
+      );
+    }
+    function canReadKnowledgeChunk(chunk) {
+      return chunk.orgId is string
+        && chunk.documentId is string
+        && exists(documentPath(chunk.orgId, chunk.documentId))
+        && get(documentPath(chunk.orgId, chunk.documentId)).data.orgId == chunk.orgId
+        && canReadKnowledgeDocument(get(documentPath(chunk.orgId, chunk.documentId)).data);
+    }
+    // Custom role keys are namespaced and never system-owned. The rule enforces
+    // shape (key prefix, system=false, bounded list); permission-key existence is
+    // server-validated against the `permissions` catalogue.
+    function isCustomRoleDoc(data) {
+      return data.system == false
+        && data.key is string
+        && data.key.matches('^custom\\..*$')
+        && data.permissionKeys is list
+        && data.permissionKeys.size() > 0
+        && data.permissionKeys.size() <= 64;
+    }
+     function noPrivilegedFields() {
+       return !request.resource.data.keys().hasAny([
+        'platformAdmin', 'plan', 'entitlements', 'usageCounters', 'status',
+        'emailVerified', 'mfa'
+       ]);
+     }
+
+    // ---------- global: deny (contract §5.1 / §6.6) ----------
+    // Declared first for intent; Firestore allows are additive, so every block
+    // below is an explicit, narrow exception.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- identity ----------
+    match /users/{userId} {
+      allow get: if isSelf(userId) || isPlatformAdmin();
+      allow list: if isPlatformAdmin();
+      allow create: if isSelf(userId)
+        && request.resource.data.uid == userId
+        && noPrivilegedFields();
+      allow update: if isSelf(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'displayName', 'photoURL', 'locale', 'timeZone', 'theme',
+             'reducedMotion', 'defaultModelProfileId', 'notifications',
+             'notificationPrefs', 'updatedAt'
+           ])
+        // Shape-only gate; the server enforces the security-on invariant.
+        && (!('notificationPrefs' in request.resource.data)
+            || validNotificationPrefs(request.resource.data.notificationPrefs));
+      allow delete: if false;
+
+      // Export delivery: the owner may read the task (status, download URL +
+      // expiry) so the settings page can offer the artefact. Server writes only;
+      // org export tasks live under organizations/{orgId}/export_tasks.
+      match /export_tasks/{taskId} {
+        allow read: if isSelf(userId);
+        allow write: if false;
+      }
+    }
+
+    // Global permission catalog (read-only to clients).
+    match /permissions/{permissionId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Platform administrator allowlist: readable only with the admin claim.
+    match /platformAdmins/{adminUid} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+    // ---------- organizations ----------
+    match /organizations/{orgId} {
+      allow get: if isPlatformAdmin() || (orgId is string && isMember(orgId));
+      allow list: if isPlatformAdmin();
+      allow create, delete: if false;
+      // ownerUid/plan/status/usageCounters cannot change: absent from the
+      // allowlist; ownership moves only through the transferOwnership callable.
+      // domainClaims is server-written only (claimDomain/verifyDomainClaim/
+      // removeDomainClaim): a client asserting {verified:true} for a domain is
+      // an account-takeover primitive, so it is deliberately not listed here.
+      allow update: if isOrgAdmin(orgId)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'name', 'settings', 'branding', 'seatLimit', 'retentionDays',
+             'defaultPolicyId', 'sso', 'dataResidency', 'updatedAt'
+           ]);
+
+      match /memberships/{memberId} {
+        allow get: if isPlatformAdmin() || isSelf(memberId) || isOrgAdmin(orgId);
+        // Full member lists come from the listMembers callable (paginated and
+        // rank-aware); a raw list would leak pending-invite emails.
+        allow list: if isPlatformAdmin();
+        // Contract §3.2: clients may write only their own throttled heartbeat.
+        // Role changes are callable-only, so roleIds must be unchanged AND the
+        // stored set must be well-formed (an empty/unknown set never validates).
+        allow update: if isSelf(memberId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastActiveAt'])
+          && request.resource.data.roleIds == resource.data.roleIds
+          && validRoleIds(request.resource.data.roleIds)
+          && (resource.data.lastActiveAt == null
+              || request.time > resource.data.lastActiveAt + duration.value(5, 'm'));
+        allow create, delete: if false;
+      }
+
+       // Custom roles only; system roles are code. All mutations are callable-only
+       // so permission keys are catalogue-validated and audited atomically.
+       match /roles/{roleId} {
+         allow read: if isPlatformAdmin() || isMember(orgId);
+        allow write: if false;
+       }
+
+      // Invitations: admin-visible only. Invitees discover them server-side.
+      match /invitations/{inviteId} {
+        allow read: if isPlatformAdmin() || isOrgAdmin(orgId);
+        allow write: if false;
+      }
+
+       // Policy documents: members read; every mutation is callable-only so
+      // schema validation, optimistic versioning and audit cannot be bypassed.
+       match /policy/{policyId} {
+         allow read: if isPlatformAdmin() || isMember(orgId);
+        allow write: if false;
+       }
+
+      match /teams/{teamId} {
+        allow read: if isPlatformAdmin() || isMember(orgId);
+        allow create: if isOrgAdmin(orgId)
+          && request.resource.data.orgId == orgId
+          && request.resource.data.memberUids is list;
+        allow update: if isOrgAdmin(orgId) && orgIdUnchanged();
+        allow delete: if isOrgAdmin(orgId);
+      }
+      match /export_tasks/{taskId} {
+        allow read: if isPlatformAdmin() || isOrgAdmin(orgId);
+        allow write: if false;
+      }
+    }
+
+    // ---------- projects ----------
+    match /projects/{projectId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow create, update, delete: if false;
+    }
+
+    // ---------- conversations ----------
+    match /conversations/{conversationId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow create: if signedIn()
+        && validId(request.resource.data.orgId)
+        && isContributor(request.resource.data.orgId)
+        && request.resource.data.createdBy == uid();
+      allow update: if isContributor(resource.data.orgId)
+        && orgIdUnchanged()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'title', 'updatedAt', 'lastMessageAt', 'pinned', 'archived'
+           ]);
+      allow delete: if isMember(resource.data.orgId)
+        && resource.data.createdBy == uid();
+
+      match /messages/{messageId} {
+        function conversationOrg() {
+          return get(/databases/$(database)/documents/conversations/$(conversationId)).data.orgId;
+        }
+        allow read: if isPlatformAdmin() || isMember(conversationOrg());
+        allow create: if signedIn()
+          && isContributor(conversationOrg())
+          && request.resource.data.senderId == uid()
+          && request.resource.data.contentType in
+               ['text', 'markdown', 'tool_call', 'tool_result', 'system', 'error'];
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- knowledge ----------
+    match /documents/{documentId} {
+      allow read: if canReadKnowledgeDocument(resource.data);
+      allow create: if signedIn()
+        && validId(request.resource.data.orgId)
+        && isContributor(request.resource.data.orgId)
+        && request.resource.data.uploadedBy == uid()
+        && request.resource.data.collectionId is string
+        && exists(collectionPath(request.resource.data.orgId, request.resource.data.collectionId))
+        && get(collectionPath(request.resource.data.orgId, request.resource.data.collectionId)).data.orgId == request.resource.data.orgId
+        && canEditKnowledgeCollection(get(collectionPath(request.resource.data.orgId, request.resource.data.collectionId)).data);
+      allow update: if canEditKnowledgeDocument(resource.data)
+        && orgIdUnchanged()
+        && request.resource.data.uploadedBy == resource.data.uploadedBy
+        && request.resource.data.collectionId == resource.data.collectionId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'title', 'tags', 'metadata', 'updatedAt'
+           ]);
+      allow delete: if isPlatformAdmin() || isOrgAdmin(resource.data.orgId);
+    }
+
+    match /collections/{collectionId} {
+      allow read: if canReadKnowledgeCollection(resource.data);
+      allow create: if signedIn()
+        && validId(request.resource.data.orgId)
+        && isContributor(request.resource.data.orgId)
+        && request.resource.data.createdBy == uid();
+      allow update: if canEditKnowledgeCollection(resource.data)
+        && orgIdUnchanged()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['shares'])
+            || isOrgAdmin(resource.data.orgId));
+      allow delete: if isPlatformAdmin() || isOrgAdmin(resource.data.orgId);
+    }
+
+    match /knowledge_chunks/{chunkId} {
+      allow read: if canReadKnowledgeChunk(resource.data);
+      allow write: if false;
+    }
+
+    match /knowledge_indexes/{indexId} {
+      allow read: if canReadKnowledgeChunk(resource.data);
+      allow write: if false;
+    }
+
+    // ---------- tasks ----------
+    match /tasks/{taskId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow create, update, delete: if false;
+
+      match /comments/{commentId} {
+        function taskOrg() {
+          return get(/databases/$(database)/documents/tasks/$(taskId)).data.orgId;
+        }
+        allow read: if canReadOrgDoc(taskOrg());
+        allow write: if false;
+      }
+      match /milestones/{milestoneId} {
+        function taskOrg() {
+          return get(/databases/$(database)/documents/tasks/$(taskId)).data.orgId;
+        }
+        allow read: if canReadOrgDoc(taskOrg());
+        allow write: if false;
+      }
+      match /attachments/{attachmentId} {
+        function taskOrg() {
+          return get(/databases/$(database)/documents/tasks/$(taskId)).data.orgId;
+        }
+        allow read: if canReadOrgDoc(taskOrg());
+        allow write: if false;
+      }
+    }
+
+    // ---------- agents / workflows ----------
+    match /agents/{agentId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      // Definitions are created by the plan-gated server callable.
+      allow create: if false;
+      allow update: if orgIdUnchanged()
+        && (isOrgAdmin(resource.data.orgId)
+            || (isContributor(resource.data.orgId)
+                && request.resource.data.status == resource.data.status
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                     'name', 'description', 'config', 'updatedAt'
+                   ])));
+      allow delete: if isOrgAdmin(resource.data.orgId);
+    }
+
+    match /agent_versions/{versionId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+    }
+
+    // Server-only: the orchestrator writes runs; clients never do.
+    match /agent_runs/{runId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+    }
+
+    // Definitions are admin-authored (contract §6.1: owner/admin). Runs and
+    // versions are server-only, so a definition can never execute itself.
+     match /workflows/{workflowId} {
+       allow read: if canReadOrgDoc(resource.data.orgId);
+       // Definitions are created by the plan-gated server callable.
+      allow write: if false;
+     }
+
+    match /workflow_versions/{versionId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+    }
+
+    match /workflow_runs/{runId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+    }
+
+     // ---------- integrations / models ----------
+     match /integrations/{integrationId} {
+       // credentialRef/secretRef point at Secret Manager, never at a literal;
+       // only org admins (or platform admins) may read the configuration.
+       allow read: if isPlatformAdmin() || isOrgAdmin(resource.data.orgId);
+      // Provider/config/host/status and secret bindings are server-callable-only;
+      // direct writes could redirect stored credentials to an attacker host.
+      allow write: if false;
+     }
+
+    // Digest markers are server-only (not notifications, not user documents).
+    match /digest_markers/{markerId} {
+      allow read, write: if false;
+    }
+
+    // Enterprise SSO: state/nonce and client config are server-only.
+    match /sso_states/{stateId} {
+      allow read, write: if false;
+    }
+    match /sso_configs/{orgId} {
+      allow read, write: if false;
+    }
+
+    // OAuth state and delivery logs are server-only.
+    match /integration_states/{stateId} {
+      allow read, write: if false;
+    }
+    match /integration_deliveries/{deliveryId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+     match /model_profiles/{modelId} {
+       allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+     }
+
+    // ---------- inference ----------
+    // Server-only writes; admins audit executions.
+    match /inference_executions/{executionId} {
+      // Personal executions (orgId: null) are readable by the user they belong
+      // to. Org executions stay admin-only: membership in the org does not grant
+      // read access to other members' execution traces.
+      allow read: if isPlatformAdmin()
+        || (signedIn() && resource.data.uid == uid() && resource.data.orgId == null)
+        || isOrgAdmin(resource.data.orgId);
+      allow write: if false;
+    }
+
+    match /usage_events/{eventId} {
+      allow read: if isPlatformAdmin()
+        || (resource.data.scope == 'org' && isOrgAdmin(resource.data.orgId))
+        || (resource.data.scope == 'user' && resource.data.uid == uid());
+      allow write: if false;
+    }
+
+    // ---------- billing ----------
+    match /subscriptions/{subscriptionId} {
+      allow read: if canReadOrgDoc(resource.data.orgId);
+      allow write: if false;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isPlatformAdmin() || isOrgAdmin(resource.data.orgId);
+      allow write: if false;
+    }
+
+    match /entitlements/{entitlementId} {
+      allow read: if isPlatformAdmin()
+        || (resource.data.scope == 'org' && isMember(resource.data.orgId))
+        || (resource.data.scope == 'user' && resource.data.uid == uid());
+      allow write: if false;
+    }
+
+    match /payment_intents/{intentId} {
+      allow read: if isPlatformAdmin()
+        || (resource.data.orgId is string && isOrgAdmin(resource.data.orgId));
+      allow write: if false;
+    }
+
+    match /payment_transactions/{transactionId} {
+      allow read: if isPlatformAdmin() || isOrgAdmin(resource.data.orgId);
+      allow write: if false;
+    }
+
+    // ---------- notifications ----------
+    match /notifications/{notificationId} {
+      allow read: if isSelf(resource.data.uid);
+      allow update: if isSelf(resource.data.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow create, delete: if false;
+    }
+
+    // ---------- platform operations ----------
+    // Incidents are readable by platform admins only; the public banner is a
+    // server endpoint that projects a sanitised subset.
+    match /platform_incidents/{incidentId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+    // Platform configuration (feature flags, provider refs) is callable-only.
+    match /platform_config/{key} {
+      allow read, write: if false;
+    }
+
+    // Deletion tombstones carry no PII; only platform admins may inspect them.
+    match /deletion_tombstones/{uidHash} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+
+    // ---------- audit ----------
+    match /audit_events/{eventId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "gen-lang-client-0044712111",
+    "staging": "gen-lang-client-0044712111",
+    "production": "gen-lang-client-0044712111"
+  }
+}

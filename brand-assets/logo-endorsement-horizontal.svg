@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 64" width="400" height="64" role="img" aria-labelledby="aurelithEndorsementTitle">
+  <title id="aurelithEndorsementTitle">AURELITH — an AI Azimara company</title>
+  <desc>Endorsement lockup: AURELITH emblem and wordmark, a ruled divider, and the parent line "An AI Azimara company" at 0.42 times the wordmark cap height in Slate.</desc>
+
+  <!-- AURELITH emblem -->
+  <g>
+    <path d="M 32 11 A 21 21 0 0 0 13.81 42.5" fill="none" stroke="#55E6E0" stroke-width="5" stroke-linecap="butt"/>
+    <path d="M 32 11 A 21 21 0 0 1 50.19 42.5" fill="none" stroke="#528CFF" stroke-width="5" stroke-linecap="butt"/>
+    <path d="M 50.19 42.5 A 21 21 0 0 1 13.81 42.5" fill="none" stroke="#A68AFF" stroke-width="5" stroke-linecap="butt"/>
+    <circle cx="32" cy="32" r="7" fill="#F2F5FA"/>
+  </g>
+
+  <!-- AURELITH wordmark (cap height 21 at this scale) -->
+  <g transform="translate(84 21.5) scale(0.7)" fill="none" stroke="#F2F5FA" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 10 0 L 0.6 30 M 10 0 L 19.4 30 M 3.7 21.5 H 16.3"/>
+    <path transform="translate(25.5 0)" d="M 0.4 0 V 20.4 A 9.6 9.6 0 0 0 19.6 20.4 V 0"/>
+    <path transform="translate(51 0)" d="M 0.4 30 V 0 H 10.5 C 16.2 0 19.6 3.6 19.6 8.6 C 19.6 13.6 16.2 17.2 10.5 17.2 H 0.4 M 9.6 17.2 L 19.6 30"/>
+    <path transform="translate(76.5 0)" d="M 19.6 0 H 0.4 V 30 H 19.6 M 0.4 15 H 15.6"/>
+    <path transform="translate(102 0)" d="M 0.4 0 V 30 H 18.6"/>
+    <path transform="translate(119.7 0)" d="M 10 0 V 30"/>
+    <path transform="translate(137.8 0)" d="M 0 0 H 20 M 10 0 V 30"/>
+    <path transform="translate(163.8 0)" d="M 0.4 0 V 30 M 19.6 0 V 30 M 0.4 15 H 19.6"/>
+  </g>
+
+  <!-- Ruled divider: 1 x parent-line cap height (8.8), Slate at 40% -->
+  <rect x="228" y="27.6" width="1" height="8.8" fill="#94A3B8" opacity="0.4"/>
+
+  <!-- Parent line: Inter Medium, cap height 8.8 (0.42 x 21), tracking 0 -->
+  <text x="243" y="36.4" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="12.1" font-weight="500" letter-spacing="0" fill="#94A3B8">An AI Azimara company</text>
+</svg>

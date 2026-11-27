@@ -1,0 +1,325 @@
+# AURELITH — continuous integration
+#
+# Six independent gates: `guards` (repo invariants, seconds), then `evaluation`,
+# `web`, `playwright`, `functions` and `rules`, which all depend on it. No
+# secrets and no deploy: deployment is a separate, approved pipeline.
+#
+# The `rules` job is the most important gate in this file and the only one that
+# proves tenant isolation. It is hard-failing on purpose: continue-on-error is
+# false, and it must stay false.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24.4.1"
+  PNPM_VERSION: "10.15.0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  CI: "true"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Guards: cheap, dependency-free repo invariants. These run FIRST because they
+  # need no install and fail in seconds when a commit leaks a credential, breaks
+  # a table, or lets a brand asset drift. Everything else inherits their verdict.
+  #
+  #   check-secrets      scanner + self-test (fixtures must be detected)
+  #   check-docs         table cell counts, Mermaid fences, stale citations
+  #   check-brand-sync   raster hash parity, glyph module parity, pending assets
+  #
+  # No secrets, no network beyond the checkout, no emulator, no deploy.
+  # ---------------------------------------------------------------------------
+  guards:
+    name: guards — secrets · docs · brand sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The scanner proves it can still catch things before it is trusted to
+      # clear the repository.
+      - name: Secrets — self-test
+        run: node scripts/check-secrets.mjs --self-test
+
+      - name: Secrets — live scan
+        run: node scripts/check-secrets.mjs
+
+      - name: Docs — tables, Mermaid, citations
+        run: node scripts/check-docs.mjs
+
+      - name: Brand — raster and glyph parity
+        run: node scripts/check-brand-sync.mjs
+      - name: Accessibility — token contrast audit
+        run: node docs/tools/contrast-audit.mjs
+
+  # ---------------------------------------------------------------------------
+  # Web application: pnpm workspace (apps/web). Root scripts delegate to
+  # @aurelith/web, so the root commands are the contract, not the filters.
+  # ---------------------------------------------------------------------------
+  web:
+    name: web — lint · typecheck · test · build
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Dependency audit — high and critical
+        run: pnpm audit --audit-level=high
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  # ---------------------------------------------------------------------------
+  # Browser acceptance tests run against the built production server. The web
+  # job already gates compilation; this separate job owns browser installation,
+  # real hydration, accessibility, route content and interaction checks.
+  # ---------------------------------------------------------------------------
+  playwright:
+    name: web — Playwright acceptance
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @aurelith/web exec playwright install --with-deps chromium
+
+      - name: Build
+        run: pnpm build
+
+      - name: Playwright
+        run: pnpm --filter @aurelith/web test:e2e
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: apps/web/test-results
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # Cloud Functions: independent npm package (not in the pnpm workspace — see
+  # DECISIONS.md ADR-001). Its own lockfile is the cache key.
+  # ---------------------------------------------------------------------------
+  functions:
+    name: functions — typecheck · lint · test · build
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install (npm ci)
+        run: npm ci
+      - name: Dependency audit — high and critical
+        run: npm audit --audit-level=high
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Retrieval evaluation. Cheap (no install, no network, no model): the harness
+  # imports the production chunker + BM25 through Node's type stripping.
+  #
+  # Two independent gates:
+  #   eval:verify — determinism: two in-process runs must be byte-identical
+  #   eval:check  — recall@5 must not fall more than 2 points below the frozen
+  #                 baseline, and the corpus/label hashes must not have drifted
+  # The baseline is read from the committed `evaluation/baseline.json`, so CI is
+  # deterministic and cannot re-freeze itself.
+  # ---------------------------------------------------------------------------
+  evaluation:
+    name: evaluation — retrieval baseline
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: evaluation
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Determinism (two runs must be identical)
+        run: npm run eval:verify
+
+      - name: Regression gate (recall@5 vs baseline)
+        run: npm run eval:check
+
+  # ---------------------------------------------------------------------------
+  # Security rules: Firestore + Storage against the emulator.
+  #
+  # `npm run test:rules` is `firebase emulators:exec --only firestore,storage
+  # --project demo-aurelith "vitest run test/rules"` — it already owns the
+  # emulator lifecycle, so this job must NOT wrap it in a second
+  # `emulators:exec` (nested emulators collide on ports and would silently test
+  # nothing). Run the script and let it manage the JVM-backed emulator.
+  #
+  # `demo-aurelith` is a synthetic project id: no credentials, no network to
+  # Google APIs, nothing to provision.
+  # ---------------------------------------------------------------------------
+  rules:
+    name: rules — firestore + storage (emulator)
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: false
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      # The emulator suite is a Java process. Without this step the job fails
+      # with "Could not find a Java runtime" — which is exactly the state this
+      # repository has been in locally (BLOCKERS.md B-1).
+      - name: Set up Java (Temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: "Rules tests (emulator: firestore + storage)"
+        run: npm run test:rules
+
+  integration:
+    name: functions — Firestore integration (emulator)
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Set up Java (Temurin 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: "Integration tests (emulator: firestore + storage)"
+        run: npm run test:integration

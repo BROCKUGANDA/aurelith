@@ -1,0 +1,115 @@
+[
+  {
+    "displayName": "AURELITH / internal error burst",
+    "documentation": {
+      "content": "P1. Inspect the last deploy and error distribution, then rollback if correlated. Runbook: docs/OPERATIONS.md §2.8.",
+      "mimeType": "text/markdown"
+    },
+    "userLabels": { "service": "aurelith", "severity": "P1", "runbook": "operations-2-8" },
+    "conditions": [
+      {
+        "displayName": "More than 5 error logs in 5 minutes",
+        "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/aurelith_internal_errors\"",
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 5,
+          "duration": "300s",
+          "aggregations": [
+            {
+              "alignmentPeriod": "60s",
+              "perSeriesAligner": "ALIGN_DELTA",
+              "crossSeriesReducer": "REDUCE_SUM"
+            }
+          ],
+          "trigger": { "count": 1 }
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "combiner": "OR"
+  },
+  {
+    "displayName": "AURELITH / inference failure burst",
+    "documentation": {
+      "content": "P1. Confirm provider scope and fallback health. Runbook: docs/OPERATIONS.md §2.1.",
+      "mimeType": "text/markdown"
+    },
+    "userLabels": { "service": "aurelith", "severity": "P1", "runbook": "operations-2-1" },
+    "conditions": [
+      {
+        "displayName": "More than 10 inference failures in 5 minutes",
+        "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/aurelith_inference_failures\"",
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 10,
+          "duration": "300s",
+          "aggregations": [
+            {
+              "alignmentPeriod": "60s",
+              "perSeriesAligner": "ALIGN_DELTA",
+              "crossSeriesReducer": "REDUCE_SUM"
+            }
+          ]
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "combiner": "OR"
+  },
+  {
+    "displayName": "AURELITH / authorization denial spike",
+    "documentation": {
+      "content": "P2; escalate to P1 if foreign orgId is present. Compare with the last rules deploy. Runbook: docs/OPERATIONS.md §2.3 and §2.7.",
+      "mimeType": "text/markdown"
+    },
+    "userLabels": { "service": "aurelith", "severity": "P2", "runbook": "operations-2-7" },
+    "conditions": [
+      {
+        "displayName": "More than 20 authorization denials in 10 minutes",
+        "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/aurelith_auth_denials\"",
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 20,
+          "duration": "600s",
+          "aggregations": [
+            {
+              "alignmentPeriod": "60s",
+              "perSeriesAligner": "ALIGN_DELTA",
+              "crossSeriesReducer": "REDUCE_SUM"
+            }
+          ]
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "combiner": "OR"
+  },
+  {
+    "displayName": "AURELITH / Firestore unavailable",
+    "documentation": {
+      "content": "P1. Distinguish transient UNAVAILABLE, quota, missing index and rules denial. Runbook: docs/OPERATIONS.md §2.3.",
+      "mimeType": "text/markdown"
+    },
+    "userLabels": { "service": "aurelith", "severity": "P1", "runbook": "operations-2-3" },
+    "conditions": [
+      {
+        "displayName": "More than 5 database unavailable logs in 5 minutes",
+        "conditionThreshold": {
+          "filter": "metric.type=\"logging.googleapis.com/user/aurelith_firestore_unavailable\"",
+          "comparison": "COMPARISON_GT",
+          "thresholdValue": 5,
+          "duration": "300s",
+          "aggregations": [
+            {
+              "alignmentPeriod": "60s",
+              "perSeriesAligner": "ALIGN_DELTA",
+              "crossSeriesReducer": "REDUCE_SUM"
+            }
+          ]
+        }
+      }
+    ],
+    "alertStrategy": { "autoClose": "1800s" },
+    "combiner": "OR"
+  }
+]

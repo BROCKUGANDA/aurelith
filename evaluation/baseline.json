@@ -1,0 +1,19 @@
+{
+  "dataset": "retrieval-v1",
+  "kind": "lexical-only",
+  "frozenAt": "2026-11-26T09:50:36.265Z",
+  "corpusSha256": "7e666e1e2440986d4f0739a0a5b333f9e963006ff3037f8bcd152356310ddabf",
+  "queriesSha256": "f41eaedf6add342ea7ae24b1e75dacc0d2dcb0faa0663b0565c41979d51ffcfd",
+  "metrics": {
+    "queries": 40,
+    "answerable": 35,
+    "unanswerable": 5,
+    "recallAt1": 0.7429,
+    "recallAt3": 0.8857,
+    "recallAt5": 0.9429,
+    "mrr": 0.8207,
+    "ndcg5": 0.8062,
+    "falsePositiveRate": 1
+  },
+  "note": "Frozen baseline. Re-freezing requires a commit that explains why the corpus, queries or implementation changed."
+}

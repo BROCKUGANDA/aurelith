@@ -1,0 +1,86 @@
+# AURELITH — Submission Package
+
+## Platform and project summary
+
+**Selected platform:** Web / Chrome — Firebase App Hosting, Next.js App Router and Firebase AI Logic.
+
+AURELITH is a hybrid intelligence operating environment for professionals and teams that need useful
+AI without surrendering control of sensitive work. It routes requests between genuine on-device
+inference and Firebase AI Logic, applies organization policy and entitlements before execution, and
+records model provenance, token usage and audit events. Knowledge retrieval, document processing,
+agents and workflows use the same authorization and execution boundaries.
+
+## Submission-period work and existing-app disclosure
+
+AURELITH's submitted repository was built during Sprint 3 (11–27 November 2026). The work represented
+by this submission includes the Next.js product, Firebase/Firestore data model, security rules,
+Cloud Functions, Firebase AI Logic adapter, on-device adapter, hybrid router, knowledge ingestion and
+retrieval, agent/workflow runtimes, commerce verification, collaboration, administration, design
+system, automated tests, CI and deployment automation.
+
+No previous public deployment or public usage is claimed. The parent venture is AI Azimara; AURELITH
+is the product being submitted.
+
+## Value proposition
+
+Most AI workspaces make privacy a setting rather than an execution boundary. AURELITH makes it a
+routing rule: local-only collections stay local, organization policy can restrict providers/models
+and residency, and cloud fallback is denied when it would violate policy. Teams get one workspace for
+conversation, grounded knowledge, bounded agents and auditable workflows without building separate
+governance infrastructure.
+
+The primary audience is privacy-conscious professional teams, consultancies and regulated
+organizations that need cloud-quality reasoning while retaining explicit control over where data and
+tools can execute.
+
+## Features demonstrated
+
+- Streaming hybrid inference with real browser Prompt API support and Firebase AI Logic cloud fallback.
+- Local-only, cloud-only, prefer-local, prefer-cloud, automatic, privacy-restricted and organization-controlled policies.
+- Grounded knowledge search with ACL filtering, citations, lexical/semantic/hybrid modes and explicit egress degradation.
+- Document ingestion for PDF, DOCX, TXT, Markdown, CSV and XLSX, plus image/video processing through compatible providers.
+- Bounded agent runs with planner selection, tool authorization, approval checkpoints, retries and audit trails.
+- Versioned visual workflows with triggers, branches, parallel/sequential execution, approval and cancellation.
+- Team administration with custom roles, organization policy, MFA enforcement, usage, billing and audit.
+- Offline-first browser cache and durable outbox replay, six themes, responsive layouts and keyboard-accessible overlays.
+
+## Firebase AI Logic runtime evidence
+
+The project does not merely name Firebase AI Logic in documentation. The runtime path is:
+
+1. `apps/web/src/lib/firebase/client.ts` initializes the Firebase app and returns the Firebase AI Logic instance.
+2. `apps/web/src/lib/inference/firebase-adapter.ts` imports `getGenerativeModel` from `firebase/ai`.
+3. `FirebaseCloudAdapter.generateStream()` calls `generateContentStream()` with an abort signal and reads provider usage metadata.
+4. `apps/web/src/lib/inference/hybrid-client.ts` selects the adapter through the routing policy and fallback ladder.
+5. `/app/intelligence` invokes that client and displays provider/model provenance for the response.
+
+The current default is `gemini-3.8-flash`, a supported Firebase AI Logic model. App Check is part of the
+production configuration; no fabricated model output is used when cloud or local capability is absent.
+
+## Judging-criteria alignment
+
+| Criterion | Evidence in the project |
+|---|---|
+| Technological Implementation | Direct Firebase AI Logic SDK calls, genuine on-device adapter, server-authorized quota reservations, policy/fallback/cancellation, provider provenance, 147 backend integration tests and 134 security-rule tests. |
+| Design | Complete product shell and workflows, 132 static routes plus 9 dynamic patterns, six themes, responsive and keyboard-accessible interaction, 115 Playwright acceptance/accessibility tests. |
+| Potential Impact | Concrete privacy/connectivity problem for professional and regulated teams; local-only data boundaries, collection-level egress controls, citations, approvals and audit trails address it end to end. |
+| Quality of Idea | Hybrid inference is governed as an organizational execution policy rather than presented as a generic chatbot or a model picker. The same policy boundary covers knowledge, agents and workflows. |
+
+## Submission requirements
+
+- **Open-source license:** Apache License 2.0 in `LICENSE`; `package.json` declares `Apache-2.0`.
+- **Public source repository:** GitHub URL and CI status are recorded in `RELEASE_STATUS.md`.
+- **Hosted project:** Firebase App Hosting URL and verified production checks are recorded in `RELEASE_STATUS.md`.
+- **Demonstration video:** the three-minute storyboard and recording checklist are in `DEMO_SCRIPT.md`; the public YouTube URL is recorded in `RELEASE_STATUS.md` after publication.
+- **Free access:** the hosted product has no paid access requirement for judging.
+- **English materials:** repository documentation and demo narration are English.
+
+## Judge quick start
+
+1. Open the hosted URL from `RELEASE_STATUS.md`.
+2. Use the public landing page to inspect the product narrative and design.
+3. Sign in with the judge account supplied through the submission form, not credentials committed to the repository.
+4. Open **Intelligence**, send a prompt, and inspect the provider/model provenance footer.
+5. Open **Knowledge**, retrieve a grounded answer and follow its source citations.
+6. Open **Agents** or **Workflows** to inspect bounded execution and approval behavior.
+7. Review `.github/workflows/ci.yml` and `TEST_RESULTS.md` for reproducible verification.

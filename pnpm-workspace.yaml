@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+
+# pnpm 10 blocks lifecycle scripts by default. These packages need them:
+# - sharp / @tailwindcss/oxide: native binaries
+# - esbuild / unrs-resolver: platform resolver binaries
+onlyBuiltDependencies:
+  - "@tailwindcss/oxide"
+  - esbuild
+  - sharp
+  - unrs-resolver

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="aurelithLoadingTitle">
+  <title id="aurelithLoadingTitle">AURELITH — loading emblem</title>
+  <desc>Animation-ready emblem. Each orbital arc and the nucleus are separate groups addressed by id and class so CSS can drive draw-on, rotation, and pulse independently. No scripts.</desc>
+
+  <style>
+    /* Integration contract
+       --aurelith-spin-duration   default 7.2s  (orbit rotation)
+       --aurelith-draw-duration   default 1.15s (per-arc draw-on)
+       --aurelith-pulse-duration  default 1.9s  (nucleus pulse)
+       Set the custom properties on the host element to re-time; no JS required. */
+    svg { --aurelith-spin-duration: 7.2s; --aurelith-draw-duration: 1.15s; --aurelith-pulse-duration: 1.9s; }
+
+    #aurelith-orbit-set { transform-box: fill-box; transform-origin: 50% 50%; animation: aurelith-spin var(--aurelith-spin-duration) linear infinite; }
+    .aurelith-orbit-path { stroke-dasharray: 44 132; animation: aurelith-draw var(--aurelith-draw-duration) ease-out both; }
+    #aurelith-orbit-cloud .aurelith-orbit-path { animation-delay: calc(var(--aurelith-draw-duration) * 0.2); }
+    #aurelith-orbit-hybrid .aurelith-orbit-path { animation-delay: calc(var(--aurelith-draw-duration) * 0.4); }
+    #aurelith-nucleus { transform-box: fill-box; transform-origin: 50% 50%; animation: aurelith-pulse var(--aurelith-pulse-duration) ease-in-out infinite; }
+
+    @keyframes aurelith-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes aurelith-draw { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
+    @keyframes aurelith-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.62; transform: scale(0.88); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #aurelith-orbit-set, .aurelith-orbit-path, #aurelith-nucleus { animation: none; }
+      .aurelith-orbit-path { stroke-dasharray: none; stroke-dashoffset: 0; }
+    }
+  </style>
+
+  <g transform="translate(32 32)">
+    <g id="aurelith-orbit-set">
+      <g id="aurelith-orbit-local">
+        <path class="aurelith-orbit-path" d="M 32 11 A 21 21 0 0 0 13.81 42.5" fill="none" stroke="#55E6E0" stroke-width="5" stroke-linecap="butt"/>
+      </g>
+      <g id="aurelith-orbit-cloud">
+        <path class="aurelith-orbit-path" d="M 32 11 A 21 21 0 0 1 50.19 42.5" fill="none" stroke="#528CFF" stroke-width="5" stroke-linecap="butt"/>
+      </g>
+      <g id="aurelith-orbit-hybrid">
+        <path class="aurelith-orbit-path" d="M 50.19 42.5 A 21 21 0 0 1 13.81 42.5" fill="none" stroke="#A68AFF" stroke-width="5" stroke-linecap="butt"/>
+      </g>
+    </g>
+
+    <g id="aurelith-nucleus">
+      <circle cx="32" cy="32" r="7" fill="#F2F5FA"/>
+    </g>
+  </g>
+</svg>

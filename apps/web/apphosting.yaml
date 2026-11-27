@@ -1,0 +1,85 @@
+# Firebase App Hosting — apps/web (Next.js App Router, SSR).
+#
+# Canonical copy: this file at the repo root. App Hosting resolves
+# `apphosting.yaml` from the backend's ROOT DIRECTORY, and this repo's Next app
+# lives in `apps/web`, so `apps/web/apphosting.yaml` must hold the same content
+# (both files are validated by CI scripts; keep them identical). Create the
+# backend with `--root-dir apps/web` — see firebase/APP_HOSTING.md.
+#
+# No credentials are committed here. Values below are either (a) the code's own
+# fallback in apps/web/src, safe for a first deploy, or (b) empty, which the app
+# documents as a supported local-first state. Project-specific Firebase client
+# identifiers MUST be set per environment (App Hosting console) before rollout;
+# NEXT_PUBLIC_* is inlined at BUILD, so they must exist before the build runs.
+#
+# No `secret:` entries are mounted: a grep over apps/web/src shows every env
+# read is `process.env.NEXT_PUBLIC_*` (public by definition, inlined at build).
+# The web app reads no server-only value today. If one is added, mount it here:
+#   - variable: EXAMPLE_SERVER_ONLY
+#     secret: aurelith-example-server-only
+#     availability: [RUNTIME]
+# (Server-side secrets for Cloud Functions — SSO client secrets, integration
+# credentials, SMTP/webhook secrets — are NOT part of this file; see
+# functions/.env.example and firebase/APP_HOSTING.md.)
+
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 10
+
+env:
+  # Public site identity. Defaults mirror apps/web/src/lib/site.ts and layout.tsx.
+  - variable: NEXT_PUBLIC_APP_URL
+    value: http://localhost:3000
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_CONTACT_EMAIL
+    value: hello@aiazimara.com
+    availability: [BUILD, RUNTIME]
+
+  # Firebase web app config (public identifiers, not secrets), registered for
+  # the AURELITH Web app. The API key is injected per backend as an App Hosting
+  # secret; App Check still requires an Enterprise site key before enforcement.
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    secret: firebase-web-api-key
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: gen-lang-client-0044712111.firebaseapp.com
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: gen-lang-client-0044712111
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: gen-lang-client-0044712111.firebasestorage.app
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "602853298120"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:602853298120:web:10b0022c65ee9eb6303afd"
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
+    value: G-FR72EHX69F
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FCM_VAPID_KEY
+    value: BJqQPkvUAH5ApMIbjbRtit0nHu8ZB3O2ebRH_rr_chnquMIAoJZJzZdufrsFuF0jbgGh-Yvh7WX9R1LjTv-CdlQ
+    availability: [BUILD, RUNTIME]
+
+  # Must match the deployed functions region (functions/src/config.ts).
+  - variable: NEXT_PUBLIC_FIREBASE_FUNCTIONS_REGION
+    value: us-central1
+    availability: [BUILD, RUNTIME]
+  - variable: NEXT_PUBLIC_FIREBASE_AI_MODEL
+    value: gemini-3.8-flash
+    availability: [BUILD, RUNTIME]
+
+  # App Check (reCAPTCHA Enterprise site key). Empty = client App Check off,
+  # which is only acceptable before App Check is enforced server-side.
+  - variable: NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
+    value: ""
+    availability: [BUILD, RUNTIME]
+
+  # Solana RPC used by the client wallet flow (public endpoint).
+  - variable: NEXT_PUBLIC_SOLANA_RPC_URL
+    value: https://api.mainnet-beta.solana.com
+    availability: [BUILD, RUNTIME]

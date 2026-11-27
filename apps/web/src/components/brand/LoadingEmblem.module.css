@@ -1,0 +1,89 @@
+.root {
+  --aurelith-spin-duration: 7.2s;
+  --aurelith-draw-duration: 1.15s;
+  --aurelith-pulse-duration: 1.9s;
+  display: block;
+  overflow: visible;
+}
+
+/* Hook ids mirror brand-assets/loading-emblem.svg; animation is driven by the
+   scoped classes so several instances can coexist without id collisions. */
+.orbitSet {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: spin var(--aurelith-spin-duration) linear infinite;
+}
+
+.orbitPath {
+  stroke-dasharray: 44 132;
+  animation: draw var(--aurelith-draw-duration) ease-out both;
+}
+
+.cloud .orbitPath {
+  animation-delay: calc(var(--aurelith-draw-duration) * 0.2);
+}
+
+.hybrid .orbitPath {
+  animation-delay: calc(var(--aurelith-draw-duration) * 0.4);
+}
+
+.nucleus {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pulse var(--aurelith-pulse-duration) ease-in-out infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 44;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(0.88);
+  }
+}
+
+/* The brand requires the loading emblem to stop under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .orbitSet,
+  .orbitPath,
+  .nucleus {
+    animation: none;
+  }
+
+  .orbitPath {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+:global(html[data-motion="reduced"]) .orbitSet,
+:global(html[data-motion="reduced"]) .orbitPath,
+:global(html[data-motion="reduced"]) .nucleus {
+  animation: none;
+}
+
+:global(html[data-motion="reduced"]) .orbitPath {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+}

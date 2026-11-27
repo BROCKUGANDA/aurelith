@@ -1,0 +1,19 @@
+{
+  "name": "@aurelith/evaluation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Retrieval evaluation harness for AURELITH. Lexical baseline over an authored corpus; imports the production chunker and BM25 ranker read-only.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "scripts": {
+    "eval": "node --experimental-strip-types --import ./lib/register.mjs runner.mjs",
+    "eval:json": "node --experimental-strip-types --import ./lib/register.mjs runner.mjs --json",
+    "eval:verify": "node --experimental-strip-types --import ./lib/register.mjs runner.mjs --verify-determinism",
+    "eval:check": "node --experimental-strip-types --import ./lib/register.mjs runner.mjs --check",
+    "eval:baseline": "node --experimental-strip-types --import ./lib/register.mjs runner.mjs --update-baseline",
+    "typecheck": "node ../functions/node_modules/typescript/bin/tsc -p tsconfig.json"
+  }
+}

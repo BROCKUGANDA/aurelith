@@ -1,0 +1,167 @@
+name: Approved production deployment
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24.4.1"
+  FIREBASE_TOOLS_VERSION: "15.37.0"
+  PNPM_VERSION: "10.15.0"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  deploy:
+    name: Deploy approved release tag
+    # Configure required reviewers on this GitHub Environment. A tag push alone
+    # is not approval; the job waits here before credentials are exposed.
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+            echo "Release tags must be vMAJOR.MINOR.PATCH (optional prerelease suffix)" >&2
+            exit 1
+          fi
+
+      - name: Checkout approved tag
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require tag commit on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Require successful CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run list --commit "$GITHUB_SHA" --workflow ci.yml --limit 20 \
+            --json status,conclusion > "$RUNNER_TEMP/ci-runs.json"
+          node -e '
+            const fs = require("node:fs");
+            const runs = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            if (!runs.some((run) => run.status === "completed" && run.conclusion === "success")) {
+              throw new Error("No successful CI run exists for this commit");
+            }
+            console.log("CI preflight passed");
+          ' "$RUNNER_TEMP/ci-runs.json"
+
+      - name: Validate production configuration and smoke identity
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+          NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY: ${{ vars.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY }}
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+          AURELITH_SMOKE_EMAIL: ${{ secrets.AURELITH_SMOKE_EMAIL }}
+          AURELITH_SMOKE_PASSWORD: ${{ secrets.AURELITH_SMOKE_PASSWORD }}
+        run: |
+          for name in FIREBASE_PROJECT_ID NEXT_PUBLIC_APP_URL NEXT_PUBLIC_FIREBASE_API_KEY \
+            NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN NEXT_PUBLIC_FIREBASE_PROJECT_ID \
+            NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET NEXT_PUBLIC_FIREBASE_APP_ID \
+            NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY SMOKE_BASE_URL \
+            AURELITH_SMOKE_EMAIL AURELITH_SMOKE_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "Missing production setting: $name" >&2; exit 1; fi
+          done
+          case "$NEXT_PUBLIC_APP_URL" in https://*) ;; *) echo "Production APP_URL must use HTTPS" >&2; exit 1;; esac
+          case "$SMOKE_BASE_URL" in https://*) ;; *) echo "SMOKE_BASE_URL must use HTTPS" >&2; exit 1;; esac
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+          run_install: false
+
+      - name: Install web smoke dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @aurelith/web exec playwright install chromium
+
+      - name: Install Firebase CLI
+        run: npm install --global "firebase-tools@${FIREBASE_TOOLS_VERSION}"
+
+      - name: Pre-deploy backup
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+          STORAGE_BUCKET: ${{ vars.STORAGE_BUCKET }}
+          BACKUP_CONFIRMED: "yes"
+        run: node scripts/backup-firebase.mjs
+      - name: Deploy Firestore rules, indexes and Storage rules
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only firestore:rules,firestore:indexes,storage --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+      - name: Deploy Cloud Functions
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only functions --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+      - name: Deploy existing App Hosting backend
+        env:
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: firebase deploy --only apphosting --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+      - name: Authenticated production inference smoke
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+          PLAYWRIGHT_SKIP_WEBSERVER: "1"
+          AURELITH_SMOKE_EMAIL: ${{ secrets.AURELITH_SMOKE_EMAIL }}
+          AURELITH_SMOKE_PASSWORD: ${{ secrets.AURELITH_SMOKE_PASSWORD }}
+        run: pnpm --filter @aurelith/web exec playwright test e2e/production-smoke.spec.ts --project chromium-desktop
+      - name: Smoke test deployed release
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+        run: node scripts/smoke-firebase.mjs
+
+      - name: Observe release error window
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+          AURELITH_OBSERVATION_OUTPUT: artifacts/verify/release-observation.json
+        run: node scripts/observe-release.mjs
+
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-evidence
+          path: |
+            artifacts/backups
+            artifacts/verify/release-observation.json
+            apps/web/test-results
+          retention-days: 30
+      - name: Record rollout
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_SHA: ${{ github.sha }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: printf 'Deployed %s (%s) to %s\n' "$RELEASE_TAG" "$RELEASE_SHA" "$FIREBASE_PROJECT_ID"

@@ -1,0 +1,205 @@
+rules_version = '2';
+
+// AURELITH Cloud Storage rules — contract v1 §5 (ruling D-4).
+//
+// Exactly seven prefixes. No public bucket, no read-only-anonymous paths. Global
+// deny is declared first; every allow below is a narrow exception.
+//
+//   orgs/{orgId}/documents/{documentId}/{fileName}   client write (contributor), 50 MiB
+//   orgs/{orgId}/voice/{fileName}                    client write (contributor), 25 MiB inclusive, audio only
+//   orgs/{orgId}/images/{documentId}/{fileName}      client write (contributor), 20 MiB inclusive, png/jpeg/webp
+//   orgs/{orgId}/videos/{documentId}/{fileName}      client write (contributor), 200 MiB inclusive, mp4/webm
+//   orgs/{orgId}/collections/{collectionId}/{batch}  server-only
+//   users/{uid}/avatars/{fileName}                   client write (self), 2 MiB, images
+//   orgs/{orgId}/exports/{exportId}                  server-only
+//
+// Tenant comes from the path and must agree with an active membership.
+// Regexes are written with escaped dots so they match single characters, not
+// "any character" (a previous revision shipped double-escaped patterns).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function membershipPath(orgId) {
+      return /databases/(default)/documents/organizations/$(orgId)/memberships/$(uid());
+    }
+    function membership(orgId) {
+      return firestore.get(membershipPath(orgId)).data;
+    }
+    function isMember(orgId) {
+      return signedIn()
+        && firestore.exists(membershipPath(orgId))
+        && membership(orgId).status == 'active'
+        && membership(orgId).roleIds.size() > 0;
+    }
+    // Contributor tier mirrors firestore.rules: owner|admin|member|project.editor.
+    function isContributor(orgId) {
+      return isMember(orgId)
+        && membership(orgId).roleIds.hasAny([
+             'org.owner', 'org.admin', 'org.member', 'project.editor'
+           ]);
+    }
+    function contentType() {
+      return request.resource.contentType;
+    }
+    function underLimit(bytes) {
+      return request.resource.size < bytes;
+    }
+    function uploadedBy() {
+      return request.resource.metadata.get('uploadedBy', '');
+    }
+    function existingUploader() {
+      return resource.metadata.get('uploadedBy', '');
+    }
+    function documentPath(orgId, documentId) {
+      return /databases/(default)/documents/documents/$(documentId);
+    }
+    function taskPath(orgId, documentId) {
+      return /databases/(default)/documents/tasks/$(documentId);
+    }
+    function ownsDocument(orgId, documentId) {
+      return firestore.exists(documentPath(orgId, documentId))
+        && firestore.get(documentPath(orgId, documentId)).data.orgId == orgId
+        && firestore.get(documentPath(orgId, documentId)).data.uploadedBy == uid();
+    }
+    function ownsTaskScope(orgId, documentId) {
+      return firestore.exists(taskPath(orgId, documentId))
+        && firestore.get(taskPath(orgId, documentId)).data.orgId == orgId;
+    }
+    function atMost(bytes) {
+      return request.resource.size <= bytes;
+    }
+    // Exact media-type matches; no prefix matching, so `image/svg+xml` is not
+    // accepted by an `image/` prefix rule.
+    function isAvatarImage() {
+      return contentType() == 'image/png'
+        || contentType() == 'image/jpeg'
+        || contentType() == 'image/webp';
+    }
+    function isDocument() {
+      return contentType() == 'application/pdf'
+        || contentType() == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || contentType() == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        || contentType() == 'text/plain'
+        || contentType() == 'text/markdown'
+        || contentType() == 'text/csv'
+        || contentType() == 'image/png'
+        || contentType() == 'image/jpeg'
+        || contentType() == 'image/webp';
+    }
+    function isAudioMedia() {
+      return contentType() == 'audio/mpeg'
+        || contentType() == 'audio/wav'
+        || contentType() == 'audio/x-wav'
+        || contentType() == 'audio/ogg'
+        || contentType() == 'audio/webm'
+        || contentType() == 'audio/mp4';
+    }
+    function isImageMedia() {
+      return contentType() == 'image/png'
+        || contentType() == 'image/jpeg'
+        || contentType() == 'image/webp';
+    }
+    function isVideoMedia() {
+      return contentType() == 'video/mp4'
+        || contentType() == 'video/webm';
+    }
+
+    // ---------- global deny ----------
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- org documents ----------
+     match /orgs/{orgId}/documents/{documentId}/{fileName} {
+       allow read: if isMember(orgId);
+      allow create: if isContributor(orgId)
+        && (ownsDocument(orgId, documentId)
+            || (ownsTaskScope(orgId, documentId) && uploadedBy() == uid()))
+        && underLimit(50 * 1024 * 1024)
+        && isDocument();
+      allow update: if isContributor(orgId)
+        && (ownsDocument(orgId, documentId)
+            || (ownsTaskScope(orgId, documentId)
+                && uploadedBy() == uid()
+                && existingUploader() == uid()))
+        && underLimit(50 * 1024 * 1024)
+        && isDocument();
+      allow delete: if false;
+     }
+
+    // ---------- voice artefacts (module K) ----------
+    // Flat prefix: exactly one file-name segment, mirroring the callable's path
+    // gate. Members read; contributors upload; nothing client-side deletes
+    // (retention is enforced by the server sweep).
+     match /orgs/{orgId}/voice/{fileName} {
+       allow read: if isMember(orgId);
+      allow create: if isContributor(orgId)
+        && uploadedBy() == uid()
+        && atMost(25 * 1024 * 1024)
+        && isAudioMedia();
+      allow update: if isContributor(orgId)
+        && uploadedBy() == uid()
+        && existingUploader() == uid()
+         && atMost(25 * 1024 * 1024)
+         && isAudioMedia();
+     }
+
+    // ---------- document images ----------
+     match /orgs/{orgId}/images/{documentId}/{fileName} {
+       allow read: if isMember(orgId);
+      allow create: if isContributor(orgId)
+        && ownsDocument(orgId, documentId)
+        && atMost(20 * 1024 * 1024)
+        && isImageMedia();
+      allow update: if isContributor(orgId)
+        && ownsDocument(orgId, documentId)
+        && atMost(20 * 1024 * 1024)
+        && isImageMedia();
+     }
+ 
+     // ---------- document videos ----------
+     match /orgs/{orgId}/videos/{documentId}/{fileName} {
+       allow read: if isMember(orgId);
+      allow create: if isContributor(orgId)
+        && ownsDocument(orgId, documentId)
+        && atMost(200 * 1024 * 1024)
+        && isVideoMedia();
+      allow update: if isContributor(orgId)
+        && ownsDocument(orgId, documentId)
+        && atMost(200 * 1024 * 1024)
+        && isVideoMedia();
+     }
+
+    // ---------- ingest chunk batches (server-only) ----------
+    match /orgs/{orgId}/collections/{collectionId}/{batch} {
+      allow read, write: if false;
+    }
+
+    // ---------- avatars ----------
+    match /users/{userId}/avatars/{fileName} {
+      allow read: if signedIn() && uid() == userId;
+      allow create, update: if signedIn()
+        && uid() == userId
+        && underLimit(2 * 1024 * 1024)
+        && isAvatarImage();
+      allow delete: if signedIn() && uid() == userId;
+    }
+
+    // ---------- account exports (server-only; 15-minute signed URLs) ----------
+    match /users/{userId}/exports/{fileName} {
+      allow read, write: if false;
+    }
+
+    // ---------- export bundles (server-only; signed URLs) ----------
+    match /orgs/{orgId}/exports/{exportId} {
+      allow read, write: if false;
+    }
+  }
+}

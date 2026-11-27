@@ -1,0 +1,22 @@
+[
+  {
+    "name": "aurelith_internal_errors",
+    "description": "Cloud Functions and App Hosting error-severity logs",
+    "filter": "resource.type=(\"cloud_run_revision\" OR \"cloud_function\") severity>=ERROR"
+  },
+  {
+    "name": "aurelith_auth_denials",
+    "description": "Authorization denials, including foreign-tenant attempts",
+    "filter": "resource.type=(\"cloud_run_revision\" OR \"cloud_function\") (jsonPayload.event=\"authz.denied\" OR textPayload:\"authz.denied\")"
+  },
+  {
+    "name": "aurelith_inference_failures",
+    "description": "Inference failure events and unavailable-model taxonomy codes",
+    "filter": "resource.type=(\"cloud_run_revision\" OR \"cloud_function\") (textPayload:\"InferenceFailed\" OR jsonPayload.errorCode=(\"MODEL_UNAVAILABLE\" OR \"CLOUD_MODEL_UNAVAILABLE\" OR \"INFERENCE_TIMEOUT\"))"
+  },
+  {
+    "name": "aurelith_firestore_unavailable",
+    "description": "Database unavailable taxonomy occurrences",
+    "filter": "resource.type=(\"cloud_run_revision\" OR \"cloud_function\") (jsonPayload.errorCode=\"DATABASE_UNAVAILABLE\" OR textPayload:\"DATABASE_UNAVAILABLE\")"
+  }
+]

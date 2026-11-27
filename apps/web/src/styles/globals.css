@@ -1,0 +1,276 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./themes.css";
+
+@source "../**/*.{ts,tsx}";
+
+/* =============================================================================
+   Base layer
+   ========================================================================== */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-background-primary);
+    background-image: var(--gradient-ambient);
+    background-attachment: fixed;
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border-default);
+    /* Tokenised default so no transition in the app uses an ad-hoc duration. */
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  ::selection {
+    background-color: var(--color-selection-background);
+    color: var(--color-selection-foreground);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    color: var(--color-text-primary);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-scrollbar-thumb);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-border-strong);
+    background-clip: content-box;
+  }
+}
+
+/* =============================================================================
+   Touch targets (WCAG 2.5.8 is 24px; the project rule is 44px)
+   Coarse pointers get 44px minimums. Fine pointers keep 32/40px so desktop
+   density does not regress.
+   ========================================================================== */
+@media (pointer: coarse) {
+  :root {
+    --control-height-sm: 44px;
+    --control-height-md: 44px;
+    --control-height-lg: 48px;
+  }
+
+  :where(
+    button,
+    [role="button"],
+    [role="switch"],
+    [role="radio"],
+    [role="tab"],
+    select,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea
+  ) {
+    min-height: var(--control-height-md);
+  }
+
+  /* Icon-only controls need both axes. */
+  button[aria-label]:where(:not([role="menuitem"]):not([role="option"])) {
+    min-width: 44px;
+  }
+}
+
+/* =============================================================================
+   Utilities
+   ========================================================================== */
+@layer utilities {
+  /* Tokenised durations — Tailwind has no duration theme namespace. */
+  .duration-instant {
+    transition-duration: var(--motion-instant);
+  }
+  .duration-fast {
+    transition-duration: var(--motion-fast);
+  }
+  .duration-standard {
+    transition-duration: var(--motion-standard);
+  }
+  .duration-deliberate {
+    transition-duration: var(--motion-deliberate);
+  }
+  .duration-expressive {
+    transition-duration: var(--motion-expressive);
+  }
+
+  .text-gradient {
+    background-image: var(--gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .text-gradient-premium {
+    background-image: var(--gradient-premium);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .surface-glass {
+    background-color: color-mix(in oklab, var(--color-background-elevated) 82%, transparent);
+    border: 1px solid var(--color-border-subtle);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .surface-panel {
+    background-color: var(--color-background-elevated);
+    border: 1px solid var(--color-border-default);
+  }
+
+  .surface-inset {
+    background-color: var(--color-background-inset);
+    border: 1px solid var(--color-border-subtle);
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  }
+
+  .hide-scrollbar {
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+
+  .balance {
+    text-wrap: balance;
+  }
+
+  .no-drag {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  /* Numeric alignment for metrics and tables. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+/* =============================================================================
+   Motion primitives
+   ========================================================================== */
+@keyframes shimmer {
+  0% {
+    background-position: -180% 0;
+  }
+  100% {
+    background-position: 180% 0;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
