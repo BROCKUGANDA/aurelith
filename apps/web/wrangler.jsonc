@@ -12,7 +12,9 @@
   },
   "routes": [
     // Custom domain on the aiazimara.com zone; wrangler creates the DNS record.
-    { "pattern": "aiazimara.com", "custom_domain": true }
+    // The apex A record serves existing AI Azimara infrastructure, so AURELITH
+    // follows the per-venture subdomain convention.
+    { "pattern": "aurelith.aiazimara.com", "custom_domain": true }
   ],
   "observability": {
     "enabled": true
