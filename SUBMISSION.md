@@ -61,15 +61,15 @@ production configuration; no fabricated model output is used when cloud or local
 
 | Criterion | Evidence in the project |
 |---|---|
-| Technological Implementation | Direct Firebase AI Logic SDK calls, genuine on-device adapter, server-authorized quota reservations, policy/fallback/cancellation, provider provenance, 147 backend integration tests and 134 security-rule tests. |
-| Design | Complete product shell and workflows, 132 static routes plus 9 dynamic patterns, six themes, responsive and keyboard-accessible interaction, 115 Playwright acceptance/accessibility tests. |
+| Technological Implementation | Direct Firebase AI Logic SDK calls, genuine on-device adapter, server-authorized quota reservations, policy/fallback/cancellation, provider provenance, 476 web unit tests, 670 backend unit tests, 147 backend integration tests and 134 security-rule tests. |
+| Design | Complete product shell and workflows, 132 static routes plus 9 dynamic patterns, six themes, responsive and keyboard-accessible interaction, 147 passing Playwright acceptance/accessibility tests (2 environment-gated skips). |
 | Potential Impact | Concrete privacy/connectivity problem for professional and regulated teams; local-only data boundaries, collection-level egress controls, citations, approvals and audit trails address it end to end. |
 | Quality of Idea | Hybrid inference is governed as an organizational execution policy rather than presented as a generic chatbot or a model picker. The same policy boundary covers knowledge, agents and workflows. |
 
 ## Submission requirements
 
 - **Open-source license:** Apache License 2.0 in `LICENSE`; `package.json` declares `Apache-2.0`.
-- **Public source repository:** GitHub URL and CI status are recorded in `RELEASE_STATUS.md`.
+- **Public source repository:** `https://github.com/BROCKUGANDA/aurelith` (public, Apache-2.0 detected). CI workflows are registered but GitHub runners never start because of an account billing lock; CI status is therefore not green.
 - **Hosted project:** Firebase App Hosting URL and verified production checks are recorded in `RELEASE_STATUS.md`.
 - **Demonstration video:** the three-minute storyboard and recording checklist are in `DEMO_SCRIPT.md`; the public YouTube URL is recorded in `RELEASE_STATUS.md` after publication.
 - **Free access:** the hosted product has no paid access requirement for judging.

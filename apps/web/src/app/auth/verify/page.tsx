@@ -17,7 +17,7 @@ const RESEND_COOLDOWN_MS = 60_000;
 
 export default function VerifyPage() {
   const router = useRouter();
-  const { user, status, settled, sendVerification, reload } = useAuth();
+  const { user, sendVerification, reload } = useAuth();
   const [busy, setBusy] = useState<"resend" | "check" | null>(null);
   const [error, setError] = useState<AurelithError | null>(null);
   const [sentAt, setSentAt] = useState<string | null>(null);
@@ -32,12 +32,6 @@ export default function VerifyPage() {
     [],
   );
 
-  useEffect(() => {
-    if (isFirebaseConfigured && settled && status === "signed-out") {
-      router.replace("/auth/sign-in?next=%2Fauth%2Fverify");
-    }
-  }, [router, settled, status]);
-
   if (!isFirebaseConfigured) {
     return <ConfigRequired purpose="Email verification" />;
   }
@@ -48,7 +42,7 @@ export default function VerifyPage() {
         title="Verify your email"
         description="A session is required to verify an address."
         footer={
-          <Link href="/auth/sign-in" className="text-accent-ink underline-offset-4 hover:underline">
+          <Link href="/auth/sign-in?next=%2Fauth%2Fverify" className="text-accent-ink underline underline-offset-4">
             Sign in
           </Link>
         }
@@ -106,7 +100,7 @@ export default function VerifyPage() {
       title="Verify your email"
       description={`We sent a verification link to ${user.email ?? "your address"}. Open it, then check again.`}
       footer={
-        <Link href="/app" className="text-accent-ink underline-offset-4 hover:underline">
+          <Link href="/app" className="text-accent-ink underline underline-offset-4">
           Continue to workspace (verification required)
         </Link>
       }

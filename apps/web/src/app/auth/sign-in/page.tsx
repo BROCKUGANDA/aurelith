@@ -203,7 +203,7 @@ function SignInForm() {
 
       <p className="text-caption text-ink-muted">
         Second-factor challenges are reported as <code className="font-mono">MFA_REQUIRED</code>; see{" "}
-        <Link href="/auth/mfa" className="text-accent-ink underline-offset-4 hover:underline">
+        <Link href="/auth/mfa" className="text-accent-ink underline underline-offset-4">
           MFA status
         </Link>
         .

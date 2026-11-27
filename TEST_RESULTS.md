@@ -1,9 +1,6 @@
 # AURELITH — Test Results
 
-**Audit run 2026-11-27.** These are the commands and results observed in the current working tree.
-The repository had no Git metadata at audit start; Git was initialized for indexing, but no commit
-was created, so there is no commit SHA for this snapshot. Full-suite totals from earlier snapshots
-are not repeated as current evidence.
+**Snapshot 2026-11-27 (code commit `cc9c856`).** These are the commands and results observed in the current working tree.
 
 ## Runtime
 
@@ -23,15 +20,15 @@ Node 24 LTS (`v24.19.0`); CI still pins `24.4.1` and must confirm parity before 
 | Static guards | `node scripts/verify-all.mjs --fast` | **5/5 pass** — secrets, docs, brand sync, contrast |
 | Frontend typecheck | `pnpm typecheck` | pass |
 | Frontend lint | `pnpm lint` | pass, no warnings |
-| Frontend focused unit | `vitest run` — policy editor, outbox, media, execution recorder, crypto surface | **26/26 pass**, 5 files |
+| Frontend unit | `pnpm test` | **476/476 pass**, 77 files |
 | Frontend production build | `pnpm build` | pass; **123 static routes + 9 dynamic route patterns = 132** |
 | Backend typecheck | `npm run typecheck` | pass |
 | Backend lint | `npm run lint` | pass |
 | Backend build | `npm run build` | pass |
-| Backend focused unit | `vitest run` — 10 security/commerce/inference/notification files | **92/92 pass** |
+| Backend unit | `npm test` | **670/670 pass**, 61 files |
 | Firestore + Storage rules | emulator + `vitest.rules.config.ts` on Node 24 | **134/134 pass**, 2 files |
 | Backend focused integration | emulator + 10 policy/inference/billing/knowledge/workflow/digest/privacy/agent/SSO files | **147 / 147 pass** |
-| Playwright acceptance | routing, a11y, settings/knowledge, commerce, public-site | **115/115 pass** |
+| Playwright acceptance | `pnpm test:e2e` (runner builds a Firebase-unconfigured bundle; see `apps/web/scripts/e2e.mjs`) | **147 passed / 2 skipped** (environment-gated configured-mode specs), 0 failed |
 | Retrieval determinism | `npm run eval:verify` | pass; byte-identical runs |
 | Retrieval baseline | `npm run eval:check` | pass; recall@5 **94.3%** |
 | Workflow/script syntax | Python YAML parse; `node --check` | pass |
@@ -55,8 +52,9 @@ Node 24 LTS (`v24.19.0`); CI still pins `24.4.1` and must confirm parity before 
 
 ## Not claimed
 
-- Full Functions/web unit suites and the entire Playwright suite were not rerun in this audit.
-- No live Firebase, Stripe, OAuth, Vertex, Vision, Speech, SMTP, FCM or RPC behavior was verified.
+- The full Playwright suite was rerun against the current tree (147 passed / 2 skipped); the two skips are configured-mode specs that only run when a Firebase web config is supplied (`e2e/sso.spec.ts`).
+- No live Firebase, Stripe, OAuth, Vertex, Vision, Speech, SMTP, FCM or RPC behavior was verified beyond the non-deployment checks in `RELEASE_STATUS.md`.
 - No production deployment, monitoring-channel test, backup restore or mainnet transaction was performed.
+- Billing remains closed, so App Hosting, Secret Manager, Functions deployment, CI execution and live AI inference are blocked.
 - DNS-pinned outbound connections, complete deletion cursor/Storage coverage, real-time collaboration, plan-change checkout,
   tax/PDF invoices, crypto treasury refunds and broader benchmarks remain open.

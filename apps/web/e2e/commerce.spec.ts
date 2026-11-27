@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Commerce surfaces with no backend configured: every route must state that a
- * workspace is required, and no surface may render money-movement success.
+ * Commerce surfaces with no signed-in workspace: every route must render an
+ * honest gate — "requires a workspace" in local-first mode, "Sign-in required"
+ * when Firebase is configured — and no surface may render money-movement success.
  */
 const ROUTES = [
   "/app/billing",
@@ -18,10 +19,12 @@ const ROUTES = [
 ] as const;
 
 for (const route of ROUTES) {
-  test(`${route} states the workspace requirement and claims no success`, async ({ page }) => {
+  test(`${route} renders an honest gate and claims no success`, async ({ page }) => {
     await page.goto(route);
 
-    await expect(page.getByText(/requires a workspace/i).first()).toBeVisible();
+    const workspaceGate = page.getByText(/requires a workspace/i).first();
+    const signInGate = page.getByText(/sign-in required/i).first();
+    await expect(workspaceGate.or(signInGate)).toBeVisible();
     // No fabricated money movement: these phrases must never appear unqualified.
     for (const forbidden of ["Payment successful", "Payment confirmed", "Subscription upgraded"]) {
       await expect(page.getByText(forbidden, { exact: true })).toHaveCount(0);

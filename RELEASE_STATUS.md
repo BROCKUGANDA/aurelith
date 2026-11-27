@@ -1,28 +1,29 @@
 # AURELITH — Release Status
 
-**Snapshot 2026-11-27.** No release has been deployed. Audited local gates pass; full-suite totals and live cloud activation are not claimed.
+**Snapshot 2026-11-27 (code commit `cc9c856`).** No release has been deployed. Local suites were rerun against this commit; live cloud activation remains blocked by closed billing.
 
 ## Environments
 
 | Environment | State | Notes |
 |---|---|---|
 | local | active | Firebase emulators, unit/rules/integration suites, web build and Playwright |
-| dev | not provisioned | requires Firebase project and public web configuration |
-| staging | not provisioned | requires rules/indexes/functions/App Hosting and provider credentials |
+| dev | not provisioned | Firebase project exists (`gen-lang-client-0044712111`) but Blaze/billing is closed; no isolated dev project |
+| staging | not provisioned | requires rules/indexes/functions/App Hosting deployment and provider credentials |
 | production | not provisioned | requires approved tag, GitHub Environment reviewers and live secrets |
 
 ## External blockers
 
 | Blocker | Exact need | Affected capability |
 |---|---|---|
-| Firebase project | Blaze project, web config, App Check keys, service identity | Auth, Firestore, Storage, AI Logic, App Hosting |
-| Secret Manager | enabled API and per-secret IAM | SSO, integration credentials |
-| Stripe | secret key, webhook secret, recurring Price IDs | hosted checkout, portal, refunds |
-| OAuth providers | client IDs/secrets and redirect URIs | Slack/GitHub/OIDC live connections |
-| Vertex / Speech / Vision | ADC or workload identity | live model planning, embeddings, OCR, STT/TTS |
-| EVM / Solana | RPC URLs, chain/cluster registry, treasury addresses | live transaction verification |
-| SMTP / FCM | SMTP credentials and VAPID key | live email/push delivery |
-| GitHub | repository, Actions and production reviewers | CI/deploy execution |
+| Firebase project | `gen-lang-client-0044712111` exists; AURELITH web app registered; AI Logic provisioned; App Check debug-token exchange works | Auth, Firestore, Storage, AI Logic, App Hosting |
+| Billing | Google billing account `0166F8-59C3D2-5ACE47` reports closed; project billing disabled; GitHub reports an account billing lock | App Hosting, Secret Manager, Functions deploy, CI execution, live AI inference |
+| Secret Manager | API enablement refused while billing is closed; per-secret IAM cannot be granted | SSO, integration credentials |
+| Stripe | test secret authenticates (`livemode=false`); Starter/Pro/Enterprise monthly test prices exist | hosted checkout, portal, refunds |
+| OAuth providers | Google client IDs registered; Slack client pair validates (`invalid_code` on dummy code); production redirect URIs still required | Slack/GitHub/OIDC live connections |
+| Vertex / Speech / Vision | AI Platform API enablement is a noop; live calls require billing/ADC; Speech enablement refused while billing is closed | live model planning, embeddings, OCR, STT/TTS |
+| EVM / Solana | Base Sepolia RPC returns chain 84532; Solana devnet health ok; funded treasury addresses not configured | live transaction verification |
+| SMTP / FCM | Resend SMTP logins succeed; VAPID public key configured; live delivery needs deployment/ADC | live email/push delivery |
+| GitHub | repository public, Apache-2.0 detected; CI workflows registered but runners never start (billing lock) | CI/deploy execution |
 
 No credential is fabricated and no live success is claimed from adapter tests.
 
@@ -32,15 +33,26 @@ No credential is fabricated and no live success is claimed from adapter tests.
 |---|---|
 | static guards | 5 / 5 pass |
 | Functions typecheck / lint / build | pass |
-| Functions focused unit | 92 / 92 |
-| Firestore + Storage rules | 134 / 134 |
-| Functions focused integration | 147 / 147 |
-| Web typecheck / lint | pass |
-| Web focused unit | 26 / 26 |
+| Functions unit | 670 / 670 pass, 61 files |
+| Firestore + Storage rules | 134 / 134 pass, 2 files |
+| Functions focused integration | 147 / 147 pass |
+| Web typecheck / lint | pass, no warnings |
+| Web unit | 476 / 476 pass, 77 files |
 | Web production build | pass; 123 static + 9 dynamic route patterns |
 | Retrieval evaluation | deterministic; recall@5 94.3% |
-| Playwright acceptance | 115 / 115 |
+| Playwright acceptance | 147 passed / 2 skipped (configured-mode specs), 0 failed |
 | Dependency audit | 0 high / 0 critical in both trees |
+
+## Verified so far (no deployment)
+
+| Area | Evidence |
+|---|---|
+| Firebase project | active project `gen-lang-client-0044712111`; AURELITH web app `1:602853298120:web:10b0022c65ee9eb6303afd` registered |
+| AI Logic | `firebase:provisionFirebaseApp` with `firebaseAiLogicInput` completed; App Check debug-token exchange returned a token; `gemini-3.8-flash` inference refused only for closed billing |
+| Stripe test mode | test secret authenticates; prices `price_1UgU8FLJfGoGVYCmlnfkExsL` ($9), `price_1UgU8ILJfGoGVYCmavGmSnVB` ($29), `price_1UgU8LLJfGoGVYCm5mDezEqd` ($99) |
+| SMTP | SMTP logins succeed for stored Resend credentials; no message sent |
+| EVM/Solana RPC | Base Sepolia `eth_chainId` 84532; Solana devnet `getHealth` ok; no transaction submitted, no treasury funded |
+| GitHub | `https://github.com/BROCKUGANDA/aurelith` public; license `apache-2.0`; CI annotations report billing lock |
 
 Exact commands, runtimes and non-claims are in `TEST_RESULTS.md`.
 
