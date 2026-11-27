@@ -2,7 +2,7 @@
   "name": "aurelith",
   "version": "0.1.0",
   "private": true,
-  "description": "AURELITH — hybrid intelligence operating environment (local AI + cloud AI + agentic workflows).",
+  "description": "AURELITH \u00e2\u20ac\u201d hybrid intelligence operating environment (local AI + cloud AI + agentic workflows).",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.15.0",
   "engines": {
@@ -29,8 +29,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@grpc/grpc-js": "1.14.7",
-      "@solana/web3.js": "1.99.0"
+      "@grpc/grpc-js": "file:apps/web/shims/grpc-js",
+      "@grpc/proto-loader": "file:apps/web/shims/proto-loader"
     }
   }
 }

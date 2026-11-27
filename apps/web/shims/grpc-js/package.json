@@ -1,0 +1,6 @@
+{
+  "name": "@grpc/grpc-js-edge-stub",
+  "version": "0.0.0",
+  "main": "index.js",
+  "private": true
+}

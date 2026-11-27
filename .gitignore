@@ -49,3 +49,4 @@ apps/web/next-env.d.ts
 functions/lib/
 artifacts/
 apps/web/test-results/
+.open-next/
