@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   CAPABILITY_CACHE_KEY,
+  CAPABILITY_TTL_MS,
   CAPABILITY_VERSION,
+  CapabilityRegistry,
   probeCapabilities,
   readCachedCapabilities,
   writeCachedCapabilities,
@@ -201,5 +203,34 @@ describe("capability cache", () => {
 
   it("returns null without storage", () => {
     expect(readCachedCapabilities(scope({}))).toBeNull();
+  });
+});
+
+describe("CapabilityRegistry freshness", () => {
+  it("re-probes a profile older than the TTL", async () => {
+    const stale: CapabilityProfile = {
+      version: CAPABILITY_VERSION,
+      probedAt: new Date(Date.now() - CAPABILITY_TTL_MS - 1000).toISOString(),
+      webgpu: true,
+      wasm: true,
+      onDevice: { api: "none", availability: "unavailable", reason: "old probe" },
+      memoryGB: 8,
+      cores: 8,
+      browser: "Chrome",
+      platform: "Win32",
+    };
+    const registry = new CapabilityRegistry(
+      scope({
+        global: {
+          LanguageModel: {
+            availability: async () => "available",
+          } as unknown as NonNullable<GlobalLike["LanguageModel"]>,
+        },
+        navigator: baseNavigator,
+      }),
+    );
+    registry.set(stale);
+    const fresh = await registry.load();
+    expect(fresh.onDevice.availability).toBe("available");
   });
 });

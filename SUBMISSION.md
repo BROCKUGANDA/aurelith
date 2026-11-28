@@ -50,9 +50,9 @@ The project does not merely name Firebase AI Logic in documentation. The runtime
 
 1. `apps/web/src/lib/firebase/client.ts` initializes the Firebase app and returns the Firebase AI Logic instance.
 2. `apps/web/src/lib/inference/firebase-adapter.ts` imports `getGenerativeModel` from `firebase/ai`.
-3. `FirebaseCloudAdapter.generateStream()` calls `generateContentStream()` with an abort signal and reads provider usage metadata.
-4. `apps/web/src/lib/inference/hybrid-client.ts` selects the adapter through the routing policy and fallback ladder.
-5. `/app/intelligence` invokes that client and displays provider/model provenance for the response.
+3. **`apps/web/src/lib/inference/sdk-hybrid-adapter.ts` uses the official Firebase AI Logic hybrid inference SDK**: `getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE | ONLY_ON_DEVICE | PREFER_IN_CLOUD | ONLY_IN_CLOUD, inCloudParams, onDeviceParams })`, `model.initializeDeviceModel()` on user activation, `generateContentStream()` with a real abort signal, and `response.inferenceSource` (`ON_DEVICE` / `IN_CLOUD`) for honest provenance.
+4. `apps/web/src/lib/inference/hybrid-client.ts` maps each router-approved target/ladder pair to that SDK mode, so the SDK can only choose between targets policy has already allowed. On-device responses report no token counts (`null`, never `0`); in-cloud responses use provider usage metadata.
+5. `/app/intelligence` invokes that client, initializes the device model on the send gesture, and displays provider/model provenance for the response.
 
 The current default is `gemini-3.8-flash`, a supported Firebase AI Logic model. App Check is part of the
 production configuration; no fabricated model output is used when cloud or local capability is absent.
@@ -61,7 +61,7 @@ production configuration; no fabricated model output is used when cloud or local
 
 | Criterion | Evidence in the project |
 |---|---|
-| Technological Implementation | Direct Firebase AI Logic SDK calls, genuine on-device adapter, server-authorized quota reservations, policy/fallback/cancellation, provider provenance, 476 web unit tests, 670 backend unit tests, 147 backend integration tests and 134 security-rule tests. |
+| Technological Implementation | Direct Firebase AI Logic hybrid SDK calls (`InferenceMode`, `initializeDeviceModel`, `inferenceSource`), genuine on-device adapter, server-authorized quota reservations, policy/fallback/cancellation, provider provenance, 487 web unit tests, 670 backend unit tests, 147 backend integration tests and 134 security-rule tests. |
 | Design | Complete product shell and workflows, 132 static routes plus 9 dynamic patterns, six themes, responsive and keyboard-accessible interaction, 147 passing Playwright acceptance/accessibility tests (2 environment-gated skips). |
 | Potential Impact | Concrete privacy/connectivity problem for professional and regulated teams; local-only data boundaries, collection-level egress controls, citations, approvals and audit trails address it end to end. |
 | Quality of Idea | Hybrid inference is governed as an organizational execution policy rather than presented as a generic chatbot or a model picker. The same policy boundary covers knowledge, agents and workflows. |
@@ -70,10 +70,17 @@ production configuration; no fabricated model output is used when cloud or local
 
 - **Open-source license:** Apache License 2.0 in `LICENSE`; `package.json` declares `Apache-2.0`.
 - **Public source repository:** `https://github.com/BROCKUGANDA/aurelith` (public, Apache-2.0 detected). CI workflows are registered but GitHub runners never start because of an account billing lock; CI status is therefore not green.
-- **Hosted project:** Firebase App Hosting URL and verified production checks are recorded in `RELEASE_STATUS.md`.
+- **Hosted project:** **https://aurelith.aiazimara.com** — AURELITH runs on Cloudflare Workers via the `@opennextjs/cloudflare` adapter with a custom domain on the `aiazimara.com` zone (apex A record serves existing AI Azimara infrastructure, so the product follows the per-venture subdomain convention). All routes returned HTTP 200 in the post-deploy smoke test (`/`, `/pricing`, `/auth/sign-in`, `/app`, `/security`).
 - **Demonstration video:** the three-minute storyboard and recording checklist are in `DEMO_SCRIPT.md`; the public YouTube URL is recorded in `RELEASE_STATUS.md` after publication.
 - **Free access:** the hosted product has no paid access requirement for judging.
 - **English materials:** repository documentation and demo narration are English.
+
+## Honest gaps at this snapshot
+
+- **Demo video:** the three-minute storyboard and recording checklist are ready in `DEMO_SCRIPT.md`, but no public YouTube URL exists yet. The video is a required submission item and must be recorded/uploaded before the Devpost form is complete.
+- **CI status:** workflows are registered but GitHub-hosted runners never start under the account's billing lock. Every CI command has been run locally and recorded in `TEST_RESULTS.md`; no green CI badge is claimed.
+- **Live cloud inference:** the Firebase project exists and AI Logic is provisioned, but `gemini-3.8-flash` inference is refused while project billing is closed. The hosted demo exercises the honest unconfigured/degraded states and on-device capability detection; no fabricated model output is shown.
+- **Org-controlled policy intake:** the router enforces the `orgPolicy` field when supplied, but no call site yet loads the published organization policy document into `RouteInputs`. This is a wiring gap, not a rules gap — the server callable still enforces policy before any metered run.
 
 ## Judge quick start
 

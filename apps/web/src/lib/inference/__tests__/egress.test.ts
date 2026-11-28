@@ -489,7 +489,9 @@ describe("knowledge Ask egress and metering gate", () => {
       orgId: ORG,
       projectId: "proj_1",
       conversationId: CONVERSATION,
-      mode: "hybrid",
+      // The on-device target actually runs; metering must not demand cloud
+      // entitlement/quota for a local execution just because cloud was an option.
+      mode: "local",
       modelId: "gemini-2.5-flash",
       estimatedTokens: 4,
     });

@@ -7,6 +7,7 @@
 | Environment | State | Notes |
 |---|---|---|
 | local | active | Firebase emulators, unit/rules/integration suites, web build and Playwright |
+| hosted | **live** | Cloudflare Workers (`aurelith`), custom domain `aurelith.aiazimara.com`, deployed via `@opennextjs/cloudflare`; smoke-tested 2026-11-28, all sampled routes HTTP 200 |
 | dev | not provisioned | Firebase project exists (`gen-lang-client-0044712111`) but Blaze/billing is closed; no isolated dev project |
 | staging | not provisioned | requires rules/indexes/functions/App Hosting deployment and provider credentials |
 | production | not provisioned | requires approved tag, GitHub Environment reviewers and live secrets |
@@ -27,6 +28,19 @@
 
 No credential is fabricated and no live success is claimed from adapter tests.
 
+## 2026-11-28 hardening release (v1.0.0)
+
+- **Criteria:** the app now executes prompts through the official Firebase AI Logic hybrid inference SDK (`InferenceMode`, `initializeDeviceModel`, `inferenceSource`) while the router remains the policy boundary; see `DECISIONS.md` ADR-018.
+- **Metering:** `beginInferenceExecution` mode now follows the target that actually runs. A local execution no longer requires cloud entitlement/quota.
+- **Quota:** the server gates on the full requested token estimate; clamping before the verdict had made quota refusal unreachable.
+- **Streaming:** retries/fallbacks reset the caller's stream, so text from a failed attempt can never be persisted with a successful answer.
+- **Cancellation:** a signal aborted during backoff no longer starts another provider request.
+- **Circuit breakers:** failed attempts now count even when another target rescues the run.
+- **Capability cache:** 15-minute TTL; `refresh()` no longer lets an in-flight probe repopulate stale data.
+- **Outbox:** global and conversation replay bridges now consume disjoint row sets; same-user re-login re-stamps rather than deletes valid offline writes; only genuinely failed rows are reported as failed.
+- **UI:** Retry is guarded while a run is in flight.
+- **Verification:** web lint/typecheck/487 unit tests/build clean; functions typecheck/lint/670 unit tests/build clean; 147 Playwright passes (2 env-gated skips); guards clean; 0 high/critical dependency findings in the prior audit.
+
 ## Local release gates
 
 | Gate | Result |
@@ -37,7 +51,7 @@ No credential is fabricated and no live success is claimed from adapter tests.
 | Firestore + Storage rules | 134 / 134 pass, 2 files |
 | Functions focused integration | 147 / 147 pass |
 | Web typecheck / lint | pass, no warnings |
-| Web unit | 476 / 476 pass, 77 files |
+| Web unit | 487 / 487 pass, 78 files |
 | Web production build | pass; 123 static + 9 dynamic route patterns |
 | Retrieval evaluation | deterministic; recall@5 94.3% |
 | Playwright acceptance | 147 passed / 2 skipped (configured-mode specs), 0 failed |

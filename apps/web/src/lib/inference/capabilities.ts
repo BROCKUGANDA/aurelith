@@ -15,6 +15,8 @@ import type {
 
 export const CAPABILITY_VERSION = 2;
 export const CAPABILITY_CACHE_KEY = `aurelith.capabilities.v${CAPABILITY_VERSION}`;
+/** A probe older than this is stale: the Prompt API may have become available. */
+export const CAPABILITY_TTL_MS = 15 * 60 * 1000;
 /** Prompt tokens the on-device model is allowed to receive from this app. */
 export const LOCAL_CONTEXT_BUDGET_TOKENS = 3_500;
 /** Cloud budget used by the auto policy; below the model's real 1M window. */
@@ -275,7 +277,11 @@ export class CapabilityRegistry {
   }
 
   async load(): Promise<CapabilityProfile> {
-    if (this.current !== null) return this.current;
+    if (this.current !== null) {
+      const age = Date.now() - Date.parse(this.current.probedAt);
+      if (Number.isFinite(age) && age <= CAPABILITY_TTL_MS) return this.current;
+      this.current = null;
+    }
     if (this.inFlight !== null) return this.inFlight;
 
     this.inFlight = probeCapabilities(this.scope).then((profile) => {
@@ -290,6 +296,9 @@ export class CapabilityRegistry {
 
   async refresh(): Promise<CapabilityProfile> {
     this.current = null;
+    // Drop an in-flight probe too: otherwise it resolves after the refresh and
+    // writes the stale profile back into the cache it just cleared.
+    this.inFlight = null;
     if (this.scope.storage !== null) {
       try {
         this.scope.storage.removeItem(CAPABILITY_CACHE_KEY);

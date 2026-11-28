@@ -195,4 +195,18 @@ describe("fallback ladder", () => {
     expect(decision.target).toBe("local");
     expect(buildFallbackLadder(routeInputs, decision)).toEqual(["local"]);
   });
+
+  it("never adds a cloud fallback under an org-controlled local-only policy", () => {
+    const routeInputs = inputs({ policy: "org-controlled", orgPolicy: "local-only" });
+    const decision = routeInference(routeInputs);
+    expect(decision.target).toBe("local");
+    expect(buildFallbackLadder(routeInputs, decision)).toEqual(["local"]);
+  });
+
+  it("keeps the alternate under an org-controlled prefer-local policy", () => {
+    const routeInputs = inputs({ policy: "org-controlled", orgPolicy: "prefer-local" });
+    const decision = routeInference(routeInputs);
+    expect(decision.target).toBe("local");
+    expect(buildFallbackLadder(routeInputs, decision)).toEqual(["local", "cloud"]);
+  });
 });

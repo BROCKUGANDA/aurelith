@@ -569,3 +569,20 @@ puts the state machine in every consumer.
 - **Approval claims:** workflow and agent approvals use compare-and-set transitions before side effects resume. Competing decisions return the persisted verdict instead of executing twice.
 - **Shared knowledge deletion:** account deletion anonymizes organization-owned document attribution and retains chunks/citations. Only explicitly personal documents are deleted.
 - **Release evidence:** production deployment requires successful CI, fail-closed HTTPS/Firebase/App Check configuration, backend-first deployment, authenticated smoke and a recorded observation window.
+
+---
+
+## ADR-018 — Hybrid inference uses the Firebase AI Logic SDK as the execution layer
+
+**Status:** accepted. Implemented in `apps/web/src/lib/inference/sdk-hybrid-adapter.ts` and wired as the default cloud-side adapter in `hybrid-client.ts`.
+
+**Context.** The #BuildHybridAI brief requires the Firebase AI Logic hybrid inference SDK (`InferenceMode`, `initializeDeviceModel`, `inferenceSource`). AURELITH's router already made target decisions from capability, entitlement, org policy and budget, and its two adapters (`LocalInferenceAdapter` over Chrome's Prompt API and `FirebaseCloudAdapter`) reproduced hybrid behavior without the SDK's mode API. That left a criteria gap and duplicated fallback logic.
+
+**Decision.** Keep the router as the *governance* layer and use the SDK as the *execution* layer. `SdkHybridAdapter` creates one `GenerativeModel` with an SDK `InferenceMode` derived from the router-approved ladder: a primary target with an allowed alternate maps to `PREFER_ON_DEVICE` / `PREFER_IN_CLOUD`; a pinned or fallback attempt maps to `ONLY_ON_DEVICE` / `ONLY_IN_CLOUD`. The SDK therefore cannot select a target policy has not allowed. `initializeDeviceModel()` is invoked from the send-button user gesture. Provenance comes from `response.inferenceSource`; on-device responses report `tokenUsage: null` because the Prompt API exposes no counts.
+
+**Consequences.**
+- Official SDK hybrid inference is imported and called at runtime, satisfying the brief's explicit API requirement while preserving tenant policy, entitlements, cancellation and metering.
+- A local-target execution is now metered as `local`, not `hybrid`. The server maps `hybrid` to the cloud entitlement quota, so the old mapping refused legitimate on-device runs when cloud budget was exhausted.
+- The standalone `FirebaseCloudAdapter` remains exported for callers that need a cloud-only path; it is no longer the client default.
+
+**Evidence.** `sdk-hybrid-adapter.test.ts` (mode mapping, `inferenceSource` provenance, null on-device tokens, initialization dedupe/retry) and `egress.test.ts` (meter mode follows the executing target).

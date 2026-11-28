@@ -172,5 +172,5 @@ export async function hydrateMessages(conversation: Conversation, actorUid: stri
 
 export async function replayQueuedConversations(orgId: string, actorUid: string): Promise<void> {
   await replayOutbox({ orgId, actorUid, sessionGeneration: useAuthStore.getState().sessionGeneration,
-    write: replayConversationOutbox });
+    consumer: "conversation-callable", write: replayConversationOutbox });
 }

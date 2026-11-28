@@ -61,6 +61,11 @@ export interface RunLadderOptions<T> {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Read through a function so TypeScript keeps the post-await value un-narrowed. */
+function isAborted(signal: AbortSignal | undefined): boolean {
+  return signal !== undefined && signal.aborted === true;
+}
+
 export async function runFallbackLadder<T>(options: RunLadderOptions<T>): Promise<LadderResult<T>> {
   const sleep = options.sleep ?? defaultSleep;
   const maxAttempts = Math.max(1, options.maxAttemptsPerTarget ?? 2);
@@ -71,9 +76,9 @@ export async function runFallbackLadder<T>(options: RunLadderOptions<T>): Promis
   let previousCode: ErrorCode | null = null;
 
   for (const target of options.ladder) {
-    if (signal?.aborted === true) {
+    if (isAborted(signal)) {
       failures.push({ target, attempts: 0, error: new AurelithError("NETWORK_INTERRUPTED", {
-        cause: signal.reason, context: { aborted: true },
+        cause: signal?.reason, context: { aborted: true },
       }) });
       break;
     }
@@ -98,7 +103,7 @@ export async function runFallbackLadder<T>(options: RunLadderOptions<T>): Promis
             ? raw
             : new AurelithError("INTERNAL_ERROR", { cause: raw, context: { target } });
 
-        if (!signal?.aborted && attempt < maxAttempts && isRetryableCode(error.code)) {
+        if (!isAborted(signal) && attempt < maxAttempts && isRetryableCode(error.code)) {
           options.onFallback?.({
             type: "FallbackTriggered",
             from: target,
@@ -108,6 +113,22 @@ export async function runFallbackLadder<T>(options: RunLadderOptions<T>): Promis
             reason: "retry_same_target",
           });
           await sleep(baseDelay * 2 ** (attempt - 1));
+          // The signal can be aborted while the backoff timer is pending. Never
+          // start another provider call after cancellation — re-check here, not
+          // only at the top of the ladder.
+          if (isAborted(signal)) {
+            failures.push({
+              target,
+              error: new AurelithError("NETWORK_INTERRUPTED", {
+                cause: signal?.reason,
+                context: { aborted: true, phase: "backoff" },
+              }),
+              attempts: attempt,
+            });
+            previousTarget = target;
+            previousCode = "NETWORK_INTERRUPTED";
+            break;
+          }
           continue;
         }
 

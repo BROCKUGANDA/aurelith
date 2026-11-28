@@ -431,6 +431,12 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
             policy: forceLocalOnly ? "privacy-restricted" : policyForMode(attempt.mode),
             systemInstruction:
               "You are AURELITH, a hybrid intelligence operator. Answer precisely. State uncertainty explicitly. Never invent system state you cannot observe.",
+            // A retry or fallback starts a fresh attempt; discard text already
+            // streamed by the failed one so messages never mix two answers.
+            onAttemptReset: () => {
+              streamedRef.current = "";
+              setStreamingText("");
+            },
           },
           (delta) => {
             streamedRef.current += delta;
@@ -504,6 +510,12 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
 
     const content = composer.trim();
     if (content.length === 0) return;
+
+    // Firebase AI Logic hybrid inference requires device-model initialization on
+    // a user gesture. Fire-and-forget: cloud remains available if it fails.
+    if (mode !== "local") {
+      void hybridInferenceClient.initializeDeviceModel().catch(() => undefined);
+    }
 
     if (forceLocalOnly && mode !== "local") {
       setSendError(
@@ -585,7 +597,7 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
   };
 
   const handleRetry = async () => {
-    if (pending === null || pending.userMessageId === null || selectedId === null || messages?.ok !== true) return;
+    if (sending || pending === null || pending.userMessageId === null || selectedId === null || messages?.ok !== true) return;
     try {
       await supersedeRetryMessages(messages.data, pending.userMessageId);
       await truncateMessagesAfter(selectedId, pending.userMessageId);

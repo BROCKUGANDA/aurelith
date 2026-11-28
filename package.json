@@ -1,6 +1,6 @@
 {
   "name": "aurelith",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "AURELITH \u00e2\u20ac\u201d hybrid intelligence operating environment (local AI + cloud AI + agentic workflows).",
   "license": "Apache-2.0",

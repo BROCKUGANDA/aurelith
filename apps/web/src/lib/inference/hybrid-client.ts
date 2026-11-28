@@ -13,9 +13,9 @@ import {
   type ExecutionRecorder,
   type InferenceMode,
 } from "./execution-recording";
-import { FirebaseCloudAdapter } from "./firebase-adapter";
 import { runFallbackLadder, type FallbackTriggeredEvent } from "./fallback";
 import { LocalInferenceAdapter } from "./local-adapter";
+import { SdkHybridAdapter, sdkHybridAdapter } from "./sdk-hybrid-adapter";
 import {
   buildFallbackLadder,
   estimateTokens,
@@ -29,6 +29,7 @@ import type {
   InferenceAdapter,
   InferenceOutput,
   InferenceRequest,
+  SdkInferenceMode,
   TokenHandler,
 } from "./types";
 
@@ -66,6 +67,8 @@ export interface InferenceRequestV2 extends InferenceRequest {
   /** Begin server-side metering. Requires an authenticated session and org id. */
   readonly recording?: { readonly orgId: string; readonly projectId?: string };
   readonly onFallback?: (event: FallbackTriggeredEvent) => void;
+  /** Discard tokens emitted by a failed attempt before the next attempt starts. */
+  readonly onAttemptReset?: () => void;
 }
 
 export interface InferenceOutcome {
@@ -105,8 +108,29 @@ function refusalError(decision: RouteDecision, egressPinned: boolean): AurelithE
 }
 
 function inferenceModeFor(decision: RouteDecision, ladder: readonly RouteTarget[]): InferenceMode {
-  if (decision.target === "local") return ladder.includes("cloud") ? "hybrid" : "local";
+  // Meter the target that actually runs, not every target the ladder *could*
+  // use. `hybrid` maps to the cloud quota on the server; charging a local-only
+  // run that way would refuse it when cloud budget is exhausted.
+  if (decision.target === "local") return "local";
   return ladder.includes("local") ? "hybrid" : "cloud";
+}
+
+/**
+ * Map a router-approved target/ladder pair to an official Firebase AI Logic
+ * hybrid mode. The SDK may only choose between targets already in the ladder;
+ * a fallback attempt is pinned to its own target so it cannot re-run a target
+ * that has already failed.
+ */
+export function sdkModeForAttempt(
+  target: RouteTarget,
+  ladder: readonly RouteTarget[],
+): SdkInferenceMode {
+  const isPrimary = ladder[0] === target;
+  const hasAlternate = ladder.includes(target === "local" ? "cloud" : "local");
+  if (target === "local") {
+    return isPrimary && hasAlternate ? "prefer_on_device" : "only_on_device";
+  }
+  return isPrimary && hasAlternate ? "prefer_in_cloud" : "only_in_cloud";
 }
 
 /**
@@ -120,6 +144,8 @@ export class HybridInferenceClient {
   readonly local: InferenceAdapter;
   readonly cloud: InferenceAdapter;
 
+  /** Present only when the SDK-native path is the default cloud adapter. */
+  private readonly sdkHybrid: SdkHybridAdapter | null;
   private readonly recorder: ExecutionRecorder;
   private readonly capabilities: CapabilityRegistry;
   private readonly sleep: ((ms: number) => Promise<void>) | undefined;
@@ -129,11 +155,22 @@ export class HybridInferenceClient {
 
   constructor(options: HybridClientOptions = {}) {
     this.local = options.local ?? new LocalInferenceAdapter(options.capabilities);
-    this.cloud = options.cloud ?? new FirebaseCloudAdapter();
+    this.sdkHybrid = options.cloud === undefined ? sdkHybridAdapter : null;
+    this.cloud = options.cloud ?? this.sdkHybrid ?? new SdkHybridAdapter();
     this.recorder = options.recorder ?? executionRecorder;
     this.capabilities = options.capabilities ?? capabilityRegistry;
     this.sleep = options.sleep;
     this.maxAttemptsPerTarget = options.maxAttemptsPerTarget;
+  }
+
+  /**
+   * Prepares the on-device Gemini Nano model. MUST be invoked from a user
+   * gesture (e.g. the send button) before the first prompt. Fire-and-forget is
+   * safe: a failure leaves cloud inference available and can be retried.
+   */
+  initializeDeviceModel(onDownloadProgress?: (progress: number) => void): Promise<void> {
+    if (this.sdkHybrid === null) return Promise.resolve();
+    return this.sdkHybrid.initializeDeviceModel(onDownloadProgress);
   }
 
   async availability(): Promise<AvailabilitySnapshot> {
@@ -186,11 +223,6 @@ export class HybridInferenceClient {
     const fallbacks: FallbackTriggeredEvent[] = [];
     const startedAt = performance.now();
 
-    const emitFallback = (event: FallbackTriggeredEvent) => {
-      fallbacks.push(event);
-      request.onFallback?.(event);
-    };
-
     try {
       const capability = await this.capabilities.load();
       const entitlement = request.entitlement ?? DEFAULT_ENTITLEMENT;
@@ -232,6 +264,15 @@ export class HybridInferenceClient {
         executionId = begun.executionId;
       }
 
+      // A failed attempt may already have emitted tokens to the UI. Reset the
+      // caller's stream before every retry/ladder advance so text from two
+      // attempts can never be mixed into one message.
+      const emitFallback = (event: FallbackTriggeredEvent) => {
+        fallbacks.push(event);
+        request.onAttemptReset?.();
+        request.onFallback?.(event);
+      };
+
       const result = await runFallbackLadder<InferenceOutput>({
         ladder,
         ...(request.signal === undefined ? {} : { signal: request.signal }),
@@ -242,13 +283,17 @@ export class HybridInferenceClient {
         onFallback: emitFallback,
         attempt: async (target) => {
           const adapter = target === "local" ? this.local : this.cloud;
+          const adapterRequest: InferenceRequest =
+            target === "cloud"
+              ? { ...request, sdkMode: sdkModeForAttempt(target, ladder) }
+              : request;
           const output =
             onToken === null || !adapter.supportsStreaming || adapter.generateStream === undefined
-              ? await adapter.generate(request).then((value) => {
+              ? await adapter.generate(adapterRequest).then((value) => {
                   if (onToken !== null) onToken(value.text);
                   return value;
                 })
-              : await adapter.generateStream(request, onToken);
+              : await adapter.generateStream(adapterRequest, onToken);
 
           if (target === "local") this.localFailures = 0;
           else this.cloudFailures = 0;
@@ -259,12 +304,16 @@ export class HybridInferenceClient {
 
       completed = true;
 
+      // Circuit counters must see failures even when another target rescued the
+      // run; otherwise a consistently broken target is retried forever.
+      const failures = "failures" in result ? result.failures : [];
+      for (const failure of failures) {
+        if (failure.target === "local") this.localFailures += failure.attempts;
+        else this.cloudFailures += failure.attempts;
+      }
+
       if (!result.ok) {
-        const last = result.failures[result.failures.length - 1];
-        for (const failure of result.failures) {
-          if (failure.target === "local") this.localFailures += failure.attempts;
-          else this.cloudFailures += failure.attempts;
-        }
+        const last = failures[failures.length - 1];
         if (executionId !== null) {
           await this.complete(
             executionId,

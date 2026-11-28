@@ -1,6 +1,6 @@
 {
   "name": "@aurelith/functions",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "AURELITH trusted server side: identity, tenancy, authorization, entitlements, usage, payments, audit.",
   "main": "lib/index.js",

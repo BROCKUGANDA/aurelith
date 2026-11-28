@@ -290,7 +290,16 @@ export function routeInference(inputs: RouteInputs): RouteDecision {
  */
 export function buildFallbackLadder(inputs: RouteInputs, decision: RouteDecision): RouteTarget[] {
   if (!decision.routable) return [];
-  if (isSingleTargetPolicy(decision.policy)) return [decision.target];
+  // `org-controlled` is a wrapper, not a policy domain. Its effective policy —
+  // not the wrapper — decides whether the alternate target may ever be used.
+  // Without this, an org's local-only rule could silently fall back to cloud.
+  const effective =
+    decision.policy === "org-controlled"
+      ? inputs.orgPolicy === "org-controlled"
+        ? "prefer-cloud"
+        : (inputs.orgPolicy ?? "prefer-cloud")
+      : decision.policy;
+  if (isSingleTargetPolicy(effective)) return [decision.target];
 
   const alternate: RouteTarget = decision.target === "local" ? "cloud" : "local";
   if (evaluateTarget(alternate, inputs).usable) return [decision.target, alternate];

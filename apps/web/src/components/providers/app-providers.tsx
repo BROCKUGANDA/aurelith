@@ -30,7 +30,7 @@ function OutboxReplayBridge() {
  
    useEffect(() => {
      if (!isFirebaseConfigured || orgId === null || actorUid === null) return;
-    const scope = { orgId, actorUid, sessionGeneration };
+    const scope = { orgId, actorUid, sessionGeneration, consumer: "firestore" as const };
      void replayOutbox({ write: replayWrite, ...scope });
      return installOutboxReplay(replayWrite, scope);
   }, [orgId, actorUid, sessionGeneration]);

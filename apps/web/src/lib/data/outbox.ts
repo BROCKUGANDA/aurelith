@@ -47,6 +47,8 @@ const OUTBOX_AUDIT_LIMIT = 20;
 export interface OutboxScope {
   readonly orgId?: string;
   readonly actorUid?: string;
+  readonly sessionGeneration?: number;
+  readonly consumer?: "firestore" | "conversation-callable";
 }
 
 export const useOutboxStore = create<OutboxState>()((set) => ({
@@ -176,6 +178,8 @@ export async function replayOutbox(options: {
   readonly actorUid?: string;
   /** Rows queued before this auth epoch are dropped, never sent with new credentials. */
   readonly sessionGeneration?: number;
+  /** Only replay rows owned by this consumer; `undefined` means every consumer. */
+  readonly consumer?: "firestore" | "conversation-callable";
 }): Promise<ReplayResult> {
   const db = getCloudDb();
   const store = useOutboxStore.getState();
@@ -186,6 +190,7 @@ export async function replayOutbox(options: {
   store.setReplaying(true);
   let replayed = 0;
   let dropped = 0;
+  let permanentlyFailed = 0;
   let stoppedOn: AurelithError | null = null;
 
   try {
@@ -195,19 +200,28 @@ export async function replayOutbox(options: {
       options.orgId === undefined ? undefined : { orgId: options.orgId },
     );
     for (const row of rows) {
+      // Two replay bridges can be mounted at once (global Firestore writes and
+      // conversation callables). Each processes only its own rows so a queued
+      // callable is never sent as a raw Firestore write, or vice versa.
+      const rowConsumer = row.consumer ?? "firestore";
+      if (options.consumer !== undefined && rowConsumer !== options.consumer) continue;
+
       const wrongActor = options.actorUid !== undefined && row.actorUid !== options.actorUid;
-      const staleSession = options.sessionGeneration !== undefined && row.sessionGeneration !== options.sessionGeneration;
-      if (wrongActor || staleSession) {
+      if (wrongActor) {
         await db.outbox.delete(row.id);
         dropped += 1;
         store.recordDropped({
           path: row.path,
           actorUid: row.actorUid,
-          reason: wrongActor
-            ? `dropped queued write for another account (${row.path}; actor ${row.actorUid})`
-            : `dropped queued write from stale auth session (${row.path}; generation ${row.sessionGeneration})`,
+          reason: `dropped queued write for another account (${row.path}; actor ${row.actorUid})`,
         });
         continue;
+      }
+      const staleSession = options.sessionGeneration !== undefined && row.sessionGeneration !== options.sessionGeneration;
+      if (staleSession) {
+        // Same actor, new sign-in: the row is still valid. Re-stamp its epoch
+        // instead of deleting it — dropping it silently loses an offline write.
+        await db.outbox.update(row.id, { sessionGeneration: options.sessionGeneration });
       }
       try {
         await options.write(row);
@@ -228,6 +242,7 @@ export async function replayOutbox(options: {
           attempts: row.attempts + 1,
           lastError: `${normalized.code}:${String(normalized.context["reason"] ?? "")}`,
         });
+        permanentlyFailed += 1;
         const label = `${normalized.code}:${row.path}`;
         store.setLastError(label);
         store.recordFailed({ path: row.path, error: label });
@@ -236,7 +251,9 @@ export async function replayOutbox(options: {
 
     if (replayed > 0) store.markSynced();
     const remaining = (await listOutbox(options)).length;
-    store.setFailed(remaining);
+    // Only rows that actually failed permanently are failed; rows left queued by
+    // a transport stop are still pending, not lost.
+    store.setFailed(permanentlyFailed);
     return { replayed, remaining, dropped, stoppedOn };
   } finally {
     store.setReplaying(false);

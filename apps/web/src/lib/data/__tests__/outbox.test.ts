@@ -168,14 +168,30 @@ describe("outbox rows are account-bound", () => {
     expect(await listOutbox({ orgId: "org_a" })).toHaveLength(1);
   });
 
-  it("drops rows from a stale auth session instead of replaying them", async () => {
+  it("replays and re-stamps valid rows after the same user signs back in", async () => {
     await enqueueOutbox({ orgId: "org_a", actorUid: "uid_a", sessionGeneration: 1,
       path: "tasks/1", operation: "set", data: {}, idempotencyKey: "stale-key" });
     const write = vi.fn(async () => undefined);
     const result = await replayOutbox({ write, orgId: "org_a", actorUid: "uid_a",
       sessionGeneration: 2 });
-    expect(write).not.toHaveBeenCalled();
-    expect(result.dropped).toBe(1);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result.dropped).toBe(0);
+    expect(result.replayed).toBe(1);
+    expect((await listOutbox({ orgId: "org_a" }))).toHaveLength(0);
+  });
+
+  it("routes only the requested consumer's rows", async () => {
+    await enqueueOutbox({ orgId: "org_a", actorUid: "uid_a", sessionGeneration: 1,
+      path: "tasks/1", operation: "set", data: {}, idempotencyKey: "firestore-key" });
+    await enqueueOutbox({ orgId: "org_a", actorUid: "uid_a", sessionGeneration: 1,
+      path: "conversations/c1/messages/m1", operation: "set", data: {},
+      idempotencyKey: "callable-key", consumer: "conversation-callable" });
+    const write = vi.fn(async () => undefined);
+    const result = await replayOutbox({ write, orgId: "org_a", actorUid: "uid_a",
+      sessionGeneration: 1, consumer: "firestore" });
+    expect(result.replayed).toBe(1);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect((await listOutbox({ orgId: "org_a" }))[0]?.consumer).toBe("conversation-callable");
   });
 
   it("retains the callable consumer needed for server-side idempotency", async () => {

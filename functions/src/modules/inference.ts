@@ -480,7 +480,9 @@ export const beginInferenceExecution = defineCallable(
          limit: budget.quotaRemaining,
          committed,
          reserved,
-         requested: reservationRequest,
+         // Gate on the full request. Clamping first made the quota refusal
+         // unreachable and let completion commit beyond the period budget.
+         requested,
        });
       if (!quotaVerdict.allowed) {
         throw new AurelithError("INFERENCE_QUOTA_EXCEEDED", undefined, {

@@ -3,8 +3,23 @@ import type { ExecutionMode, TokenUsage } from "@/lib/domain/schemas";
 
 export type InferenceSourceName = "local" | "cloud";
 
+/**
+ * The four inference modes of the Firebase AI Logic hybrid inference SDK.
+ * Kept as a local union so domain types stay free of a Firebase import;
+ * `SdkHybridAdapter` maps these strings onto `InferenceMode`.
+ */
+export type SdkInferenceMode =
+  | "prefer_on_device"
+  | "only_on_device"
+  | "prefer_in_cloud"
+  | "only_in_cloud";
+
 export interface InferenceProvenance {
-  readonly provider: "on-device-language-model" | "firebase-ai-logic" | "unavailable";
+  readonly provider:
+    | "on-device-language-model"
+    | "firebase-ai-logic"
+    | "firebase-ai-logic-hybrid"
+    | "unavailable";
   readonly modelId: string;
   /** SDK or platform version, when the platform exposes one. */
   readonly sdkVersion: string | null;
@@ -19,6 +34,11 @@ export interface InferenceRequest {
   readonly maxOutputTokens?: number | undefined;
   /** Cooperative cancellation; adapters abort the real request where the SDK allows it. */
   readonly signal?: AbortSignal | undefined;
+  /**
+   * Explicit Firebase AI Logic hybrid mode. The router derives this from the
+   * allowed ladder so the SDK cannot exceed the targets policy has approved.
+   */
+  readonly sdkMode?: SdkInferenceMode | undefined;
   readonly conversationId?: string | undefined;
   readonly organizationId?: string | undefined;
   /** Estimated tokens, used for the reservation and the routing budget. */
