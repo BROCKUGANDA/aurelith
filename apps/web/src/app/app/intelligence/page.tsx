@@ -395,6 +395,17 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
       setStreamingText("");
       let durableAttempt = attempt;
 
+      // A local-storage failure must never flow into the inference catch block:
+      // that would persist the same answer twice as both complete and failed.
+      const safePersist = async <T,>(label: string, work: () => Promise<T>): Promise<T | null> => {
+        try {
+          return await work();
+        } catch (error) {
+          toast.warning(label, toAurelithError(error).definition.recovery);
+          return null;
+        }
+      };
+
       const persistAssistant = async (content: string, failed: boolean, errorCode: string | null = null) => {
         const saved = await appendMessage({
           conversationId, organizationId: workspace.id, role: "assistant", content,
@@ -456,7 +467,7 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
             ...(outcome.output.provenance.sdkVersion === null ? {} : { sdkVersion: outcome.output.provenance.sdkVersion }),
             ...(outcome.fallbacks.length === 0 ? {} : { fallback: `fallback ×${outcome.fallbacks.length}` }),
           };
-          const assistant = await appendMessage({
+          const assistant = await safePersist("Answer not saved locally", () => appendMessage({
             conversationId, organizationId: workspace.id, role: "assistant",
             content: outcome.output.text, model: outcome.output.model,
             tokenCount: outcome.output.tokenUsage?.totalTokens ?? null,
@@ -466,15 +477,15 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
               totalTokens: meta.totalTokens ?? null, routeReason: meta.routeReason ?? null,
               sdkVersion: meta.sdkVersion ?? null, fallback: meta.fallback ?? null,
             },
-          });
-          if (signedIn) {
+          }));
+          if (assistant !== null && signedIn) {
             try { await syncMessage(assistant, actorId); }
             catch (error) { toast.warning("Message saved locally", toAurelithError(error).definition.recovery); }
           }
-          await saveExecution(buildInferenceExecution({
+          await safePersist("Execution not recorded locally", () => saveExecution(buildInferenceExecution({
             organizationId: workspace.id, conversationId, agentId: null, model: attempt.model,
             requestedMode: attempt.mode, startedAt, output: outcome.output, error: null,
-          }));
+          })));
           if (outcome.meteringWarning !== null) {
             toast.warning("Metering completion failed", outcome.meteringWarning.definition.recovery);
           } else if (outcome.fallbacks.length > 0) {
@@ -482,17 +493,23 @@ function IntelligenceSurface({ initialConversationId }: { initialConversationId:
           }
           setPending(null);
         } else {
-          if (streamedRef.current.trim().length > 0) await persistAssistant(streamedRef.current, true, result.error.code);
+          if (streamedRef.current.trim().length > 0) {
+            await safePersist("Partial answer not saved locally", () =>
+              persistAssistant(streamedRef.current, true, result.error.code));
+          }
           setSendError(controller.signal.aborted ? null : result.error);
           setPending(durableAttempt);
-          await saveExecution(buildInferenceExecution({
+          await safePersist("Execution not recorded locally", () => saveExecution(buildInferenceExecution({
             organizationId: workspace.id, conversationId, agentId: null, model: attempt.model,
             requestedMode: attempt.mode, startedAt, output: null, error: result.error,
-          }));
+          })));
         }
       } catch (error) {
         const normalized = toAurelithError(error);
-        if (streamedRef.current.trim().length > 0) await persistAssistant(streamedRef.current, true, normalized.code);
+        if (streamedRef.current.trim().length > 0) {
+          await safePersist("Partial answer not saved locally", () =>
+            persistAssistant(streamedRef.current, true, normalized.code));
+        }
         setSendError(controller.signal.aborted ? null : normalized);
         setPending(durableAttempt);
         toast.error(normalized.definition.title, normalized.definition.recovery);
