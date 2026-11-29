@@ -1,6 +1,6 @@
 # AURELITH — Release Status
 
-**Snapshot 2026-11-27 (code commit `cc9c856`).** No release has been deployed. Local suites were rerun against this commit; live cloud activation remains blocked by closed billing.
+**Snapshot 2026-11-29 (release tag `v1.0.0`, commit `f7d913d`).** The tag is pushed to `origin/main` and the repo is public. The previously deployed Cloudflare Worker is still serving at `https://aurelith.aiazimara.com`; a fresh deploy of `v1.0.0` is pending Cloudflare credentials (`wrangler` reports an expired token and this session has no interactive login). Live Firebase cloud activation remains blocked by closed billing.
 
 ## Environments
 
@@ -39,7 +39,8 @@ No credential is fabricated and no live success is claimed from adapter tests.
 - **Capability cache:** 15-minute TTL; `refresh()` no longer lets an in-flight probe repopulate stale data.
 - **Outbox:** global and conversation replay bridges now consume disjoint row sets; same-user re-login re-stamps rather than deletes valid offline writes; only genuinely failed rows are reported as failed.
 - **UI:** Retry is guarded while a run is in flight.
-- **Verification:** web lint/typecheck/487 unit tests/build clean; functions typecheck/lint/670 unit tests/build clean; 147 Playwright passes (2 env-gated skips); guards clean; 0 high/critical dependency findings in the prior audit.
+- **Verification:** web lint/typecheck/487 unit tests/build clean; functions typecheck/lint/670 unit tests/build clean; 147 Playwright passes (2 env-gated skips); guards clean; 0 high/critical dependency findings in the prior audit. GitHub Dependabot still reports 6 moderate advisories (no high/critical).
+- **Promotion:** commit `f7d913d` pushed to `origin/main`; annotated tag `v1.0.0` pushed. Deploy with `pnpm deploy:cloudflare` from the repo root once `wrangler login` or `CLOUDFLARE_API_TOKEN` is available. Post-deploy smoke (2026-11-29): `/`, `/auth/sign-in`, `/app/evaluations` all HTTP 200 on the existing Worker.
 
 ## Local release gates
 

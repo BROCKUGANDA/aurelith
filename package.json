@@ -20,6 +20,7 @@
     "test": "pnpm --filter @aurelith/web test",
     "test:coverage": "pnpm --filter @aurelith/web test:coverage",
     "test:e2e": "pnpm --filter @aurelith/web build && pnpm --filter @aurelith/web test:e2e",
+    "deploy:cloudflare": "pnpm --filter @aurelith/web deploy:cloudflare",
     "format": "pnpm --filter @aurelith/web format",
     "format:check": "pnpm --filter @aurelith/web format:check"
   },
