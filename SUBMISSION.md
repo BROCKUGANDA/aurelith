@@ -77,8 +77,8 @@ production configuration; no fabricated model output is used when cloud or local
 
 ## Honest gaps at this snapshot
 
-- **Demo video:** the three-minute storyboard and recording checklist are ready in `DEMO_SCRIPT.md`, but no public YouTube URL exists yet. The video is a required submission item and must be recorded/uploaded before the Devpost form is complete.
-- **CI status:** workflows are registered but GitHub-hosted runners never start under the account's billing lock. Every CI command has been run locally and recorded in `TEST_RESULTS.md`; no green CI badge is claimed.
+- **Demo video:** a 2m55s H.264/AAC demo is produced at `artifacts/demo/aurelith-demo.mp4` from real hosted and local-first screens, breath-grouped narration and Pillow caption cards; the HyperFrames project beside it is editable. Uploading it publicly to YouTube is the remaining manual step — no public URL exists yet.
+- **CI status:** trusted workflows now run on a registered self-hosted runner (`aurelith-wsl-01`, labels `self-hosted,Linux,X64,aurelith`), so the GitHub billing lock no longer blocks CI. Fork PRs deliberately stay on GitHub-hosted runners so untrusted code never runs on the credential-bearing host.
 - **Live cloud inference:** the Firebase project exists and AI Logic is provisioned, but `gemini-3.8-flash` inference is refused while project billing is closed. The hosted demo exercises the honest unconfigured/degraded states and on-device capability detection; no fabricated model output is shown.
 - **Org-controlled policy intake:** the router enforces the `orgPolicy` field when supplied, but no call site yet loads the published organization policy document into `RouteInputs`. This is a wiring gap, not a rules gap — the server callable still enforces policy before any metered run.
 

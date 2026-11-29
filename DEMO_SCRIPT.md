@@ -34,3 +34,25 @@ developer tools containing tokens.
 Use Playwright's video recording against the hosted URL after the production smoke test passes. Keep the
 raw recording outside the public repository if it contains a judge account; publish only the edited,
 redacted three-minute video.
+
+## Reproducible pipeline used for the submitted video
+
+The delivered `artifacts/demo/aurelith-demo.mp4` was built from these scripts (all under
+`artifacts/demo/`), in order:
+
+1. `capture-screens.cjs` — Playwright captures 1920×1080 screens from the hosted site and from a
+   Firebase-unconfigured local build (`DEMO_BASE_URL=http://localhost:3000`), so the honest
+   local-first gates are shown instead of fabricated cloud output.
+2. `generate-tts-elevenlabs.py` — narration split into 23 breath-sized phrases; OpenAI TTS was tried
+   first but the account has no credits, and free Edge TTS returned 403.
+3. `build-audio.py` — `ffprobe` measures every phrase, ffmpeg normalises and concatenates them with
+   0.42 s breath pauses into nine per-scene tracks; `timing.json` drives the captions.
+4. `build-captions.py` — Pillow renders per-phrase lower-thirds and the end card with
+   AURELITH brand colours and an AI-narration disclosure.
+5. `build-hyperframes.py` — generates the editable HyperFrames project (nine screen scenes, one
+   caption lane, timed narration and a synthesised ambient bed).
+6. `npx hyperframes check --json` (all gates clean), `snapshot`, then
+   `npx hyperframes render --quality delivery --output ../aurelith-demo.mp4`.
+
+Public landing/product screens and local-first workspace gates are shown. No credentials, tenant data
+or browser developer tools appear in the video.
