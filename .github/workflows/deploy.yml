@@ -24,7 +24,8 @@ jobs:
     # Configure required reviewers on this GitHub Environment. A tag push alone
     # is not approval; the job waits here before credentials are exposed.
     environment: production
-    runs-on: ubuntu-latest
+    # Tag pushes are trusted; this job runs on the AURELITH self-hosted runner.
+    runs-on: self-hosted
     timeout-minutes: 45
     steps:
       - name: Validate release tag

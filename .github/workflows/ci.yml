@@ -10,6 +10,10 @@
 
 name: CI
 
+# Trusted events (push to main, workflow_dispatch, tags) run on the self-hosted
+# AURELITH runner. Pull requests stay on GitHub-hosted runners: a public repo's
+# fork PRs are untrusted code and must never execute on a host that holds
+# deployment credentials. See RELEASE_STATUS.md for the runner registration.
 on:
   push:
     branches: [main]
@@ -43,7 +47,7 @@ jobs:
   # ---------------------------------------------------------------------------
   guards:
     name: guards — secrets · docs · brand sync
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -83,7 +87,7 @@ jobs:
   web:
     name: web — lint · typecheck · test · build
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -127,7 +131,7 @@ jobs:
   playwright:
     name: web — Playwright acceptance
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 25
     steps:
       - name: Checkout
@@ -173,7 +177,7 @@ jobs:
   functions:
     name: functions — typecheck · lint · test · build
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 20
     defaults:
       run:
@@ -220,7 +224,7 @@ jobs:
   evaluation:
     name: evaluation — retrieval baseline
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 10
     defaults:
       run:
@@ -261,7 +265,7 @@ jobs:
   rules:
     name: rules — firestore + storage (emulator)
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 20
     continue-on-error: false
     defaults:
@@ -296,7 +300,7 @@ jobs:
   integration:
     name: functions — Firestore integration (emulator)
     needs: guards
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 25
     defaults:
       run:
