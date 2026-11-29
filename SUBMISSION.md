@@ -70,7 +70,7 @@ production configuration; no fabricated model output is used when cloud or local
 
 - **Open-source license:** Apache License 2.0 in `LICENSE`; `package.json` declares `Apache-2.0`.
 - **Public source repository:** `https://github.com/BROCKUGANDA/aurelith` (public, Apache-2.0 detected). CI workflows are registered but GitHub runners never start because of an account billing lock; CI status is therefore not green.
-- **Hosted project:** **https://aurelith.aiazimara.com** — AURELITH runs on Cloudflare Workers via the `@opennextjs/cloudflare` adapter with a custom domain on the `aiazimara.com` zone (apex A record serves existing AI Azimara infrastructure, so the product follows the per-venture subdomain convention). All routes returned HTTP 200 in the post-deploy smoke test (`/`, `/pricing`, `/auth/sign-in`, `/app`, `/security`).
+- **Hosted project:** **https://aurelith.aiazimara.com** — AURELITH runs on Cloudflare Workers via the `@opennextjs/cloudflare` adapter with a custom domain on the `aiazimara.com` zone (apex A record serves existing AI Azimara infrastructure, so the product follows the per-venture subdomain convention). The `v1.0.0` hardening release was deployed 2026-11-29 (Worker version `eb098d1d-6e96-432b-9ab1-5ae620614f21`); all routes returned HTTP 200 in the post-deploy smoke test (`/`, `/pricing`, `/auth/sign-in`, `/app`, `/security`).
 - **Demonstration video:** the three-minute storyboard and recording checklist are in `DEMO_SCRIPT.md`; the public YouTube URL is recorded in `RELEASE_STATUS.md` after publication.
 - **Free access:** the hosted product has no paid access requirement for judging.
 - **English materials:** repository documentation and demo narration are English.

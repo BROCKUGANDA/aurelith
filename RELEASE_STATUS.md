@@ -40,7 +40,9 @@ No credential is fabricated and no live success is claimed from adapter tests.
 - **Outbox:** global and conversation replay bridges now consume disjoint row sets; same-user re-login re-stamps rather than deletes valid offline writes; only genuinely failed rows are reported as failed.
 - **UI:** Retry is guarded while a run is in flight.
 - **Verification:** web lint/typecheck/487 unit tests/build clean; functions typecheck/lint/670 unit tests/build clean; 147 Playwright passes (2 env-gated skips); guards clean; 0 high/critical dependency findings in the prior audit. GitHub Dependabot still reports 6 moderate advisories (no high/critical).
-- **Promotion:** commit `f7d913d` pushed to `origin/main`; annotated tag `v1.0.0` pushed. Deploy with `pnpm deploy:cloudflare` from the repo root once `wrangler login` or `CLOUDFLARE_API_TOKEN` is available. Post-deploy smoke (2026-11-29): `/`, `/auth/sign-in`, `/app/evaluations` all HTTP 200 on the existing Worker.
+- **Promotion:** commit `f7d913d` tagged `v1.0.0`; final hardening commit `9b3c7fc` pushed to `origin/main` and deployed. All commits are on `main`.
+- **Deployment (2026-11-29):** `opennextjs-cloudflare build` + `wrangler deploy` to Worker `aurelith`, custom domain `https://aurelith.aiazimara.com`. Current Version ID `eb098d1d-6e96-432b-9ab1-5ae620614f21`. Post-deploy smoke: `/`, `/auth/sign-in`, `/app/evaluations` all HTTP 200.
+- **Build environment note:** OpenNext 1.20 warns it is not fully compatible with Windows; on this machine the Windows esbuild stage fails with `Access is denied` on pnpm symlinks under `.open-next/server-functions`. The release artifact was built in WSL Ubuntu with the same pinned Node 24.19 / pnpm 10.15 and a source-only copy, then deployed with `wrangler` from that directory. `pnpm deploy:cloudflare` is the one-command equivalent in a supported (Linux/WSL) environment with Cloudflare credentials.
 
 ## Local release gates
 

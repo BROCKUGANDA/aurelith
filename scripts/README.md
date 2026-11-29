@@ -14,6 +14,12 @@ tables, brand drift, low-contrast tokens and post-deploy regressions that compil
 
 Run them from the repository root.
 
+**Cloudflare deploy.** `pnpm deploy:cloudflare` (root) delegates to the web workspace's
+`opennextjs-cloudflare build && wrangler deploy`. OpenNext warns that Windows is not a fully
+supported build host; on Windows with pnpm symlinks the esbuild stage can fail with
+`Access is denied`. Build and deploy from Linux/WSL with `CLOUDFLARE_API_TOKEN` or an
+interactive `wrangler login`. See `RELEASE_STATUS.md` for the deployed version id.
+
 ---
 
 ## `check-secrets.mjs`
