@@ -37,20 +37,21 @@ redacted three-minute video.
 
 ## Reproducible pipeline used for the submitted video
 
-The delivered `artifacts/demo/aurelith-demo.mp4` was built from these scripts (all under
-`artifacts/demo/`), in order:
+The delivered `artifacts/demo/aurelith-demo.mp4` was built from the reproducible scripts under
+`scripts/demo/` (see `scripts/demo/README.md`), in order:
 
-1. `capture-screens.cjs` — Playwright captures 1920×1080 screens from the hosted site and from a
-   Firebase-unconfigured local build (`DEMO_BASE_URL=http://localhost:3000`), so the honest
-   local-first gates are shown instead of fabricated cloud output.
-2. `generate-tts-elevenlabs.py` — narration split into 23 breath-sized phrases; OpenAI TTS was tried
-   first but the account has no credits, and free Edge TTS returned 403.
-3. `build-audio.py` — `ffprobe` measures every phrase, ffmpeg normalises and concatenates them with
-   0.42 s breath pauses into nine per-scene tracks; `timing.json` drives the captions.
-4. `build-captions.py` — Pillow renders per-phrase lower-thirds and the end card with
+1. `scripts/demo/capture-screens.cjs` — Playwright captures 1920×1080 screens from the hosted site
+   and from a Firebase-unconfigured local build (`DEMO_BASE_URL=http://localhost:3000`), so the
+   honest local-first gates are shown instead of fabricated cloud output.
+2. `scripts/demo/generate-tts-elevenlabs.py` — narration split into 23 breath-sized phrases; OpenAI
+   TTS was tried first but the account has no credits, and free Edge TTS returned 403.
+3. `scripts/demo/build-audio.py` — `ffprobe` measures every phrase, ffmpeg normalises and
+   concatenates them with 0.42 s breath pauses into nine per-scene tracks; `timing.json` drives the
+   captions.
+4. `scripts/demo/build-captions.py` — Pillow renders per-phrase lower-thirds and the end card with
    AURELITH brand colours and an AI-narration disclosure.
-5. `build-hyperframes.py` — generates the editable HyperFrames project (nine screen scenes, one
-   caption lane, timed narration and a synthesised ambient bed).
+5. `scripts/demo/build-hyperframes.py` — generates the editable HyperFrames project (nine screen
+   scenes, one caption lane, timed narration and a synthesised ambient bed).
 6. `npx hyperframes check --json` (all gates clean), `snapshot`, then
    `npx hyperframes render --quality delivery --output ../aurelith-demo.mp4`.
 
