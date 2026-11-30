@@ -154,7 +154,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Chromium
-        run: pnpm --filter @aurelith/web exec playwright install --with-deps chromium
+        # The self-hosted runner and GitHub-hosted runners already carry the
+        # browser libraries; --with-deps would need an interactive sudo.
+        run: pnpm --filter @aurelith/web exec playwright install chromium
 
       - name: Build
         run: pnpm build

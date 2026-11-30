@@ -32,7 +32,7 @@ No credential is fabricated and no live success is claimed from adapter tests.
 
 - **Criteria:** the app now executes prompts through the official Firebase AI Logic hybrid inference SDK (`InferenceMode`, `initializeDeviceModel`, `inferenceSource`) while the router remains the policy boundary; see `DECISIONS.md` ADR-018.
 - **Metering:** `beginInferenceExecution` mode now follows the target that actually runs. A local execution no longer requires cloud entitlement/quota.
-- **Quota:** the server gates on the full requested token estimate; clamping before the verdict had made quota refusal unreachable.
+- **Quota review:** an audit proposed gating on the unclamped estimate; the integration suite shows clamping the server floor to remaining quota is deliberate ("cap the floor without overshooting"), so that change was reverted.
 - **Streaming:** retries/fallbacks reset the caller's stream, so text from a failed attempt can never be persisted with a successful answer.
 - **Cancellation:** a signal aborted during backoff no longer starts another provider request.
 - **Circuit breakers:** failed attempts now count even when another target rescues the run.
